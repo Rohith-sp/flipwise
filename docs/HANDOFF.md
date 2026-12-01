@@ -22,25 +22,69 @@ Scope, goals and dates are in PRD §18.2 "Scope and schedule". Everything runs l
 
 | Stage | Dates | Work | Status |
 |---|---|---|---|
-| A | 27–29 Nov | Docs; Holm p-values and Cohen's d_z in paired tables (`p_value`, `p_holm`, `cohens_dz`); load-scaling setup (`--replicates N`, `mean_waiting_jobs`, `scripts/run_scaling.sh`); ER go/no-go (**go**, see below); P1 proof and expected-cost derivation (B4, PROJECT_EXPLAINER §17.4, §17.7). **Only the long sweep queue is left (below).** | done 27 Nov except the queue |
+| A | 27–29 Nov | Docs; Holm p-values and Cohen's d_z in paired tables (`p_value`, `p_holm`, `cohens_dz`); load-scaling setup (`--replicates N`, `mean_waiting_jobs`, now `scripts/run_part.sh` parts 9–15); ER go/no-go (**go**, see below); P1 proof and expected-cost derivation (B4, PROJECT_EXPLAINER §17.4, §17.7). **Only the long sweep queue is left (below).** | done 27 Nov except the queue |
 | B | 30 Nov – 5 Dec | **Code done 27 Nov:** X10 (`runtime_model: x10`, D68, F27), 5-site region scaling (`configs/regions5.yaml`, D67), interval-scaling switch, figure script (`scripts/make_figures.py`, figures in `docs/figures/`), demo polish ("Why this job moved" card on Scheduler, Guided tour button, unit labels and tooltips). **Left:** the long runs below, then the win/lose table | code done |
 | C | 6–13 Dec | Region-scaling runs; freeze in `decisions.md`; one figure script; demo polish ("why this job moved", guided flow); X13 if X10 done by 6 Dec; WP6 only with guide approval; rehearse demo twice plus backup recording; final cleanup and push | — |
 | D | 14–15 Dec | Paperwork only: 14 Dec paper (IEEEtran) and EL report; 15 Dec slides and number check | — |
 
-**Long runs, for Rohith or Stavan (from Mon 30 Nov).** These take hours; run them on a machine that can stay on, one script at a time. Validation only; never `--split test`. First `git pull` and `uv sync`. Both scripts resume if interrupted (finished runs are reused).
+**Pending work, day by day (1 Dec 2026):**
 
-1. Goal 1 queue (A2, about 12–15 h with `--jobs 5`): `bash scripts/run_phase3_queue.sh`. Progress in `results/phase3_progress.txt`, logs in `results/sweeps_logs/`; done when the file ends with `ALL DONE`.
-   The queue now also runs `sens_interval_scale` and `runtime_model` (X10; run `uv sync --extra ml` first).
-2. Load scaling (B3): `bash scripts/run_scaling.sh` (2 replicates; 0.05–0.5 for four policies, then 1.0 for `place_once` and `decision_flip` with a 6 h limit each; change with `LIMIT=8h REPS=2`). Progress in `results/scaling_progress.txt`. **Nothing else may run on the machine meanwhile**, because it measures CPU time. Expect about a day; a timeout at 1.0 is a result, not a failure.
-3. Region scaling: `bash scripts/run_region_scaling.sh` (builds `data/processed/carbon_forecast_5dc.csv` first if missing, about 1 min; then 3- vs 5-site compare, 2 replicates, `--jobs 1`, machine otherwise idle).
-4. Copy the finished `results/sweep_<hash>/` folder names into this file so the export step can find them.
+| Dates | Work | Who |
+|---|---|---|
+| 1–4 Dec | Parts 1–8 (sweeps; can run day or night). 5-site demo click-through. k3s K1 on one laptop (`deploy/k3s/README.md`) | Rohith; Stavan for k3s |
+| 4–7 Dec | Parts 9–15 (timing), overnight with the laptop idle | Rohith |
+| 7–9 Dec | Figures, win/lose table, re-export with crossed CIs; write the freeze and findings into `decisions.md` (stage C) | anyone |
+| 9–13 Dec | Rehearse the demo twice and record a backup video; X13 only if time; WP6 only with the guide's approval; final cleanup and push | team |
+| 14–15 Dec | Stage D: paper and report (14 Dec), slides and number check (15 Dec) | team |
 
-**Monday checks (short):**
+**Long runs, in short parts (1 Dec 2026, Rohith's laptop).** One script, `scripts/run_part.sh`, replaces the three old run scripts. It splits the runs into 15 parts. Validation only; never `--split test`.
+
+- `bash scripts/run_part.sh list` shows each part and whether it is done.
+- `bash scripts/run_part.sh` runs the next part not done, then stops. Run it again for the next one.
+- `bash scripts/run_part.sh 7` runs part 7 (again).
+- A stopped part (Ctrl+C, crash, power cut) resumes when run again: finished runs are reused by `run_id`, so only the runs in progress are lost. Done parts are listed in `results/parts_done.txt`. Logs are in `results/parts_logs/part<N>.log`.
+- Only one part can run at a time (lock file). While it runs, the script stops the laptop from sleeping (`systemd-inhibit`).
+
+| Part | What | Workers | Rough time |
+|---|---|---|---|
+| 1–2 | ablations: screen, width | `JOBS=5` | 15–30 min each |
+| 3–4 | sensitivity: `slack_base`, `k_slack` | `JOBS=5` | 45 min each |
+| 5–6 | sensitivity: `rho` (4 policies, then all 7) | `JOBS=5` | about 1 h each |
+| 7 | sensitivity: `interval_scale` | `JOBS=5` | 45 min |
+| 8 | X10 vs table runtimes (runs `uv sync --extra ml` first) | `JOBS=5` | 30 min |
+| 9–10 | region scaling, 3 then 5 sites [timing] | 1 | 15–30 min each |
+| 11–12 | load scaling, sampling 0.05 + 0.1, then 0.25 [timing] | 1 | 20 min, about 1 h |
+| 13 | load scaling, 0.5, and the 0.05–0.5 table [timing] | 1 | 3–5 h |
+| 14–15 | load scaling, 1.0, `place_once` then `decision_flip` [timing] | 1 | up to `LIMIT=6h` each; a timeout is a result |
+
+Times are guesses from earlier validation runs (50–250 s each); part 1 calibrates them.
+
+**Instructions for running:**
+1. First: `git pull`, `uv sync`, then `uv run pytest -q` (toy tests, about 1 min). Check `data/processed/` is there.
+2. Run from a terminal that stays open, plugged in, lid open. Leaving the room is fine; closing the lid may suspend the laptop.
+3. Parts 1–8: the laptop may be used lightly. If it runs hot (`sensors` above about 90 °C), stop with Ctrl+C and rerun with `JOBS=3 bash scripts/run_part.sh`.
+4. Parts 9–15 measure CPU time: **nothing else running** (no browser, no IDE indexing, no other part), on power, same power mode for all of them. Their operation counts (D71) are valid regardless, but CPU times are not.
+5. Parts 14–15 need memory: about 6 GB is free. If one is killed for memory (exit 137 in its log), note it as "did not fit" and move on.
+6. After each part, write its result folder here. The `wrote results/sweep_<hash>` (or `compare_<hash>`) line is printed at the end.
+7. Never run `--split test`. Never change thresholds because of these results (they are sensitivity checks, not tuning).
+8. Don't delete `results/`; resuming relies on it.
+
+**After the parts:**
+- Figures: `uv run python scripts/make_figures.py --out docs/figures --sweep rho=results/sweep_<part 6> --scaling results/sweep_<part 13>`.
+- Win/lose table (B6): `uv run python scripts/win_lose_table.py --out docs/win_lose --sweep rho=results/sweep_<part 6> ...` (one `--sweep` per finished sweep).
+- Re-export `docs/validation/` and `docs/test_results/` with `scripts/export_validation.py` (summaries only, D70 crossed CIs).
+
+**Result folders (fill in):**
+
+| Part | Folder |
+|---|---|
+| 1–15 | |
+
+**Other short checks:**
 - Open the 5-site demo (`uv run flipwise live --config configs/regions5.yaml`, http://localhost:8100) and click through the Guided tour, a "Why this job moved" card, "Show more" panels and the "+1 h" skip button (added after the last screenshots). Known: Chennai and Hyderabad share the SR grid, so their carbon lines overlap.
-- After the runs: `uv run python scripts/make_figures.py --out docs/figures --sweep rho=results/sweep_<hash> --scaling results/sweep_<hash>`; then the win/lose table (B6).
 - Run IDs changed on 27 Nov (new config keys `interval_scale`, `runtime_model`), so no older `results/` run is reused: expected.
 
-Rules for the runs: timing (scaling) runs use `--jobs 1` and never overlap other runs; about 6 GB RAM is free, so sampling 1.0 may not fit. Open: LaTeX tool (Overleaf or local `pdflatex`), WP6 approval from the guide.
+Open: LaTeX tool (Overleaf or local `pdflatex`), WP6 approval from the guide.
 
 ## Done 24 Nov 2026: code cleanup merged into `main` and committed
 
