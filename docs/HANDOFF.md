@@ -42,6 +42,7 @@ Scope, goals and dates are in PRD §18.2 "Scope and schedule". Everything runs l
 - `bash scripts/run_part.sh list` shows each part and whether it is done.
 - `bash scripts/run_part.sh` runs the next part not done, then stops. Run it again for the next one.
 - `bash scripts/run_part.sh 7` runs part 7 (again).
+- `bash scripts/run_part.sh night 1 8` runs parts 1–8 unattended: each part is tried up to 3 times, and a part that still fails is skipped so the rest still run. Summary in `results/parts_night.log`.
 - A stopped part (Ctrl+C, crash, power cut) resumes when run again: finished runs are reused by `run_id`, so only the runs in progress are lost. Done parts are listed in `results/parts_done.txt`. Logs are in `results/parts_logs/part<N>.log`.
 - Only one part can run at a time (lock file). While it runs, the script stops the laptop from sleeping (`systemd-inhibit`).
 

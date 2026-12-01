@@ -3,6 +3,7 @@
 #   bash scripts/run_part.sh          run the next part not yet done
 #   bash scripts/run_part.sh list     show every part and whether it is done
 #   bash scripts/run_part.sh 7        run part 7 (again)
+#   bash scripts/run_part.sh night 1 8   unattended: parts 1-8, 3 tries each, never stops early
 # A part stopped half way (Ctrl+C, crash, power) resumes when run again: each finished run is
 # reused by run_id (experiment.py), only the runs in progress are redone. Done parts are listed
 # in results/parts_done.txt. Env: JOBS=5 workers for parts 1-8 (lower it if the laptop gets hot);
@@ -105,6 +106,40 @@ if [ "${1:-}" = list ]; then
   done
   exit 0
 fi
+run_one() {  # run_one <part>: returns the part's exit code
+  local n=$1 start rc mins
+  echo "$(date '+%F %T') part $n: ${NAMES[$n]}   (log: $LOG/part$n.log)"
+  start=$(date +%s)
+  part "$n" >> "$LOG/part$n.log" 2>&1
+  rc=$?
+  mins=$((($(date +%s) - start) / 60))
+  if [ "$rc" = 0 ]; then
+    grep -qx "DONE $n" "$DONE" || echo "DONE $n" >> "$DONE"
+    echo "part $n done in ${mins} min. $(grep -E '^wrote|TIMEOUT' "$LOG/part$n.log" | tail -1)"
+  else
+    echo "part $n FAILED (exit $rc) after ${mins} min; last lines of $LOG/part$n.log:"
+    tail -5 "$LOG/part$n.log"
+  fi
+  return "$rc"
+}
+
+# Unattended mode: parts FROM..TO, each tried up to 3 times (a retry resumes, reusing finished
+# runs); a part that still fails is skipped so the rest still run. Summary: results/parts_night.log
+if [ "${1:-}" = night ]; then
+  from=${2:-1}
+  to=${3:-8}
+  for n in $(seq "$from" "$to"); do
+    is_done "$n" && { echo "part $n already done"; continue; }
+    for try in 1 2 3; do
+      run_one "$n" && break
+      echo "part $n try $try failed"
+      sleep 60
+    done
+  done 2>&1 | tee -a results/parts_night.log
+  echo "night $from-$to finished $(date '+%F %T')" | tee -a results/parts_night.log
+  exit 0
+fi
+
 n=${1:-}
 if [ -z "$n" ]; then
   for i in $(seq 1 "$LAST"); do is_done "$i" || { n=$i; break; }; done
@@ -112,16 +147,4 @@ if [ -z "$n" ]; then
 fi
 case $n in ""|*[!0-9]*) echo "no part $n (1-$LAST)"; exit 2 ;; esac
 [ "$n" -ge 1 ] && [ "$n" -le "$LAST" ] || { echo "no part $n (1-$LAST)"; exit 2; }
-echo "part $n: ${NAMES[$n]}   (log: $LOG/part$n.log)"
-start=$(date +%s)
-part "$n" > "$LOG/part$n.log" 2>&1
-rc=$?
-mins=$((($(date +%s) - start) / 60))
-if [ "$rc" = 0 ]; then
-  grep -qx "DONE $n" "$DONE" || echo "DONE $n" >> "$DONE"
-  echo "part $n done in ${mins} min. $(grep -E '^wrote|TIMEOUT' "$LOG/part$n.log" | tail -1)"
-else
-  echo "part $n FAILED (exit $rc) after ${mins} min; last lines of $LOG/part$n.log:"
-  tail -5 "$LOG/part$n.log"
-  exit "$rc"
-fi
+run_one "$n"
