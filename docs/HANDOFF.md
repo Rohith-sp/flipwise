@@ -79,7 +79,14 @@ Times are guesses from earlier validation runs (50–250 s each); part 1 calibra
 
 | Part | Folder |
 |---|---|
-| 1–15 | |
+| 1 ablation_screen | `results/sweep_28167231248b` |
+| 2 ablation_width | `results/sweep_6fcfdc810ce5` |
+| 3 sens_slack_base | `results/sweep_64920768947c` |
+| 4 sens_k_slack | `results/sweep_5fa042ab20d7` |
+| 5–6 sens_rho (all 7) | `results/sweep_77ac46088594` |
+| 7 sens_interval_scale | `results/sweep_8dbdb2616251` |
+| 8 runtime_model (X10) | `results/sweep_4ac95cb56509` |
+| 9–15 | not run yet |
 
 **Other short checks:**
 - Open the 5-site demo (`uv run flipwise live --config configs/regions5.yaml`, http://localhost:8100) and click through the Guided tour, a "Why this job moved" card, "Show more" panels and the "+1 h" skip button (added after the last screenshots). Known: Chennai and Hyderabad share the SR grid, so their carbon lines overlap.
