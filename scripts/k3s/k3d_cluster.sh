@@ -17,7 +17,7 @@ case "${1:-}" in
     # NodePorts 30101-30105 are published on the laptop, as on a real node. Traefik and
     # metrics-server are not needed and cost memory on a hot laptop.
     k3d cluster create "$CLUSTER" --agents "$agents" --no-lb --wait \
-      -p "30101-30105:30101-30105@server:0" \
+      -p "30101-30105:30101-30105@server:0:direct" \
       --k3s-arg "--disable=traefik@server:*" --k3s-arg "--disable=metrics-server@server:*"
     k3d image import flipwise-dc:dev -c "$CLUSTER"
     if [[ "$agents" -eq 0 ]]; then

@@ -2,7 +2,7 @@
 
 Current state of the work, for a teammate or a new Claude Code session. Keep it short and overwrite it as things change; history belongs in `decisions.md`.
 
-**Last updated:** 5 Dec 2026 · **PRD version: 0.9.10**
+**Last updated:** 7 Dec 2026 · **PRD version: 0.9.10**
 
 ## 5 Dec 2026: all long runs done, results frozen (D73)
 
@@ -10,7 +10,8 @@ Current state of the work, for a teammate or a new Claude Code session. Keep it 
 - **Guide's rule (D73):** compare policies by how operation counts grow with load and sites (O(n)), not by CPU seconds. fig7 now plots only `ops_profile_builds`/`ops_start_queries`; new fig8 shows 3 vs 5 sites. PRD v0.9.10.
 - **Findings F29–F32** in `decisions.md`: the screen changes no decision and cuts re-scorings 2.5× (F29); every policy is O(n) in waiting jobs, `decision_flip` does about half the work of `fixed_savings`/`periodic` (F30); 3 → 5 sites costs at most linear (F31); win/lose: never worse than `place_once`, ties on every sensitivity cell, wins at higher load on 2 replicates (F32).
 - **Written:** `docs/scaling/` (load and region tables), `docs/win_lose/`, `docs/figures/` (fig1–5, 7, 8; fig6 skipped: it needs `sweep_means.csv`, and the win/lose table covers rho), `paired.csv` in `docs/validation/` and `docs/test_results/` recomputed from the committed `summary.csv` with crossed CIs (old columns reproduced exactly; no runs, test split untouched).
-- **Left:** demo click-through, k3s K1 (`bash scripts/k3s/k3d_cluster.sh up && bash scripts/k3s/k3s_check.sh`), slides and report (stage D, 14–15 Dec). Review 16 Dec.
+- **7 Dec: DT3-K passes on one laptop (k3d, F33):** all checks pass and the live demo runs against the five pods. `k3d` and `kubectl` go in `~/.local/bin`. Multi-laptop run optional.
+- **Left:** demo click-through, slides and report (stage D, 14–15 Dec). Review 16 Dec.
 
 ## 28 Nov 2026: method review and new work (not yet pushed, no tests run locally)
 
