@@ -5,6 +5,7 @@ from __future__ import annotations
 import bisect
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -64,9 +65,12 @@ def fit_runtime(calibration: pd.DataFrame, n_min: int = N_MIN_USER_JOBS) -> Runt
     return RuntimeModel(by_user, by_class, _quantiles(calibration["runtime_actual_s"].to_numpy()))
 
 
-@dataclass(frozen=True)
-class ProfileJob:
-    """One job in a projected profile; `release_s` is when it may start at the earliest."""
+class ProfileJob(NamedTuple):
+    """One job in a projected profile; `release_s` is when it may start at the earliest.
+
+    A named tuple, not a frozen dataclass: a run makes millions of these (D75), and a frozen
+    dataclass costs several times more to construct.
+    """
 
     job_id: str
     req: Request
@@ -154,15 +158,15 @@ class UsageProfile:
         step just after it.
         """
         cap = self.cap
-        if not req.fits_in(cap):
+        eps = 1e-9
+        lim_g, lim_c, lim_m = cap.gpu + eps, cap.cpu + eps, cap.mem_gb + eps
+        rg, rc, rm = req.gpu, req.cpu, req.mem_gb
+        if rg > lim_g or rc > lim_c or rm > lim_m:  # `not req.fits_in(cap)`, inlined (D75)
             return None
         s = after_s if after_s > self.t_s else self.t_s
         horizon = self.horizon_s
         if s >= horizon:
             return None
-        eps = 1e-9
-        lim_g, lim_c, lim_m = cap.gpu + eps, cap.cpu + eps, cap.mem_gb + eps
-        rg, rc, rm = req.gpu, req.cpu, req.mem_gb
         dur = duration_s if duration_s > 1 else 1
         times, gpu, cpu, mem = self._times, self._gpu, self._cpu, self._mem
         n = len(times)
@@ -201,8 +205,15 @@ def build_profile(
     for req, start_s, r_q_s in running:
         prof.occupy(t_s, start_s + max(r_q_s, (t_s - start_s) + OVERRUN_MIN_S), req)
     prof._pending = list(pending)
+    # `place`, inlined: this loop runs for every queued job of every profile (D75).
+    fit, occupy = prof.earliest_fit, prof.occupy
+    starts, checkpoints = prof.starts, prof._checkpoints
     for k, job in enumerate(prof._pending):
         if k % CHECKPOINT_EVERY == 0:
-            prof._checkpoints.append(prof._state())
-        prof.place(job)
+            checkpoints.append(prof._state())
+        job_id, req, release_s, duration_s = job
+        s = fit(release_s, duration_s, req)
+        starts[job_id] = s
+        if s is not None:
+            occupy(s, s + duration_s, req)
     return prof

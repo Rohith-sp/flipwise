@@ -93,6 +93,7 @@ class SchedulerView:
         self._excluding: dict[tuple, UsageProfile] = {}
         self._tables: dict[tuple[int, int], CarbonTable] = {}
         self._requests: dict[str, Request] = {}
+        self._placed: dict[int, tuple[int, list[Job]]] = {}
         # Operation counts (D71): deterministic, so the scaling study can fit cost against
         # waiting jobs without depending on a laptop's clock speed or thermal throttling.
         self.profile_builds = 0
@@ -164,19 +165,16 @@ class SchedulerView:
         jobs = self._sim.jobs
         field_name = self._runtime_field(q)
         request = self._request
+        # A running job's request is the one it was enqueued with, so the cached `Request` of
+        # the job holds the same three floats as the datacentre's copy.
         running = [
-            (Request(r.gpu_req, r.cpu_req, r.mem_req_gb), r.start_s,
-             getattr(jobs[r.job_id], field_name))
+            (request(jobs[r.job_id]), r.start_s, getattr(jobs[r.job_id], field_name))
             for r in st.running
-        ]  # fmt: skip
+        ]
         pending = [
             ProfileJob(jid, request(jobs[jid]), t, getattr(jobs[jid], field_name))
             for jid in st.queue
         ]
-        placed = sorted(
-            (jobs[j] for j in self._sim.placed_at[dc_id]),
-            key=lambda j: (j.release_slot, j.deadline_s, j.job_id),
-        )
         pending.extend(
             ProfileJob(
                 j.job_id,
@@ -184,9 +182,24 @@ class SchedulerView:
                 t if t > j.release_slot else j.release_slot,
                 getattr(j, field_name),
             )
-            for j in placed
+            for j in self._placed_order(dc_id)
         )
         return build_profile(st.cap, t, running, pending)
+
+    def _placed_order(self, dc_id: int) -> list[Job]:
+        """Placed jobs in `(release_slot, deadline, job_id)` order. Sorted once per datacentre
+        version, not once per profile: the three quantile profiles share it (D75)."""
+        version = self._sim.dc_version[dc_id]
+        saved = self._placed.get(dc_id)
+        if saved is not None and saved[0] == version:
+            return saved[1]
+        jobs = self._sim.jobs
+        placed = sorted(
+            (jobs[j] for j in self._sim.placed_at[dc_id]),
+            key=lambda j: (j.release_slot, j.deadline_s, j.job_id),
+        )
+        self._placed[dc_id] = (version, placed)
+        return placed
 
     def _request(self, job: Job) -> Request:
         """`job.request`, made once per job: profiles ask for it millions of times a run."""
