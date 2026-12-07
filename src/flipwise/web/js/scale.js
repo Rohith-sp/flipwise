@@ -32,7 +32,7 @@ export function update(s) {
   if (!root || !s || !s.status) return;
   const cmp = s.status.compare, names = Object.keys(FLIP_REF).filter((p) => p !== "decision_flip");
   const sb = root.querySelector("#sb");
-  if (!sb.options.length) sb.innerHTML = names.map((p) => `<option value="${p}">${p}</option>`).join("");
+  if (!sb.options.length) sb.innerHTML = names.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
   sb.value = base;
   const live = (p) => { const c = cmp[p]; return c && c.jobs_arrived ? { rescores: c.full_rescores / c.jobs_arrived, moves: c.moves / c.jobs_arrived } : null; };
   root.querySelector("#rates").innerHTML = `<table class="fw-t"><thead><tr><th>Policy</th><th>Re-scores per job</th><th>Moves per job</th><th>Scheduler ms per job</th></tr></thead><tbody>` +

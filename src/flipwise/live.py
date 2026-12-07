@@ -16,6 +16,7 @@ from __future__ import annotations
 import bisect
 import datetime as dt
 import json
+import math
 import threading
 import time
 from collections import Counter, deque
@@ -33,7 +34,13 @@ from flipwise.policies import make_policy
 from flipwise.scenario import build_replicate, dev_replicate, load_scenario
 from flipwise.simulator import Scenario, Simulator, job_outcome
 from flipwise.sites import site, site_name
-from flipwise.webstatic import CLIENT_GONE, QuietHTTPServer, send_static
+from flipwise.webstatic import (
+    CLIENT_GONE,
+    BodyError,
+    QuietHTTPServer,
+    read_json_body,
+    send_static,
+)
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 MAX_SKIP_H = 7 * 24
@@ -42,6 +49,10 @@ LANE_CAP = 60
 _CHECK_KINDS = {"KEEP", "MOVE", "SCREEN_FAIL", "THROTTLED", "RESCUE", "RESCUE_NOOP"}
 STREAM_BUFFER = 2000
 LATENCY_WINDOW = 50
+# Bounds on what one submitted job may ask for, so a request cannot overflow or exhaust the session.
+MAX_USER_JOBS = 1000
+MAX_JOB_HOURS = 24 * 30
+MAX_GPU_TYPE_CHARS = 32
 KEEPALIVE_S = 15.0
 SKIP_YIELD_S = 0.005
 RESULTS_CSV = Path("docs/test_results/summary.csv")
@@ -373,15 +384,23 @@ class LiveSession:
             runtime_h = float(body["runtime_h"])
             actual_h = float(body.get("actual_runtime_h", runtime_h))
             deadline_h = float(body.get("deadline_h", 4 + 2 * runtime_h))
-            gpu_type = str(body.get("gpu_type", "V100"))
+            gpu_type = str(body.get("gpu_type", "V100"))[:MAX_GPU_TYPE_CHARS]
             util = float(body.get("gpu_util", 1.0))
         except (KeyError, TypeError, ValueError) as e:
             raise ValueError(f"bad job: {e}") from None
+        # NaN fails every comparison and inf overflows int(), so both are refused explicitly.
+        numbers = (gpus, cpus, mem, runtime_h, actual_h, deadline_h, util)
+        if not all(math.isfinite(x) for x in numbers):
+            raise ValueError("every number must be finite")
         if min(gpus, cpus, mem) < 0 or runtime_h <= 0 or actual_h <= 0 or deadline_h <= 0:
             raise ValueError("gpus, cpus and mem_gb must be >= 0; times must be > 0")
+        if max(runtime_h, actual_h, deadline_h) > MAX_JOB_HOURS:
+            raise ValueError(f"times must be at most {MAX_JOB_HOURS} h")
         if not 0 <= util <= 1:
             raise ValueError("gpu_util must be between 0 and 1")
         with self.lock:
+            if len(self.user_jobs) >= MAX_USER_JOBS:
+                raise ValueError(f"at most {MAX_USER_JOBS} submitted jobs per session")
             # Any one site must hold the whole job (no splitting); sites need not be equal.
             dcs = self.sims[self.policies[0]].scenario.dcs
             if not any(gpus <= d.cap_gpu and cpus <= d.cap_cpu and mem <= d.cap_mem_gb
@@ -404,7 +423,12 @@ class LiveSession:
             for name in self.sims:
                 self._pending[name].append(job_id)
             self.user_jobs.append(job_id)
-            self.submitted[job_id] = {"submitted_at": _ist(now), **body}
+            # Only the parsed values are kept: the raw body is untrusted and is echoed back later.
+            self.submitted[job_id] = {
+                "submitted_at": _ist(now), "gpus": gpus, "cpus": cpus, "mem_gb": mem,
+                "runtime_h": runtime_h, "actual_runtime_h": actual_h, "deadline_h": deadline_h,
+                "gpu_type": gpu_type, "gpu_util": util,
+            }  # fmt: skip
             return {"job_id": job_id, "submitted_at": _ist(now)}
 
     def _job_view(self, name: str, job_id: str) -> dict:
@@ -728,16 +752,11 @@ def make_handler(session: LiveSession):
         def do_OPTIONS(self) -> None:  # noqa: N802 (http.server's naming)
             self.send_response(204)
             self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            # Datacentre pages on other ports only read (GET); POST stays same-origin, so a page
+            # elsewhere cannot submit jobs or pause the demo.
+            self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
             self.end_headers()
-
-        def _body(self) -> dict:
-            n = max(0, int(self.headers.get("Content-Length") or 0))
-            body = json.loads(self.rfile.read(n) or b"{}") if n else {}
-            if not isinstance(body, dict):
-                raise ValueError("body must be a JSON object")
-            return body
 
         def _static(self, rel: str) -> None:
             if not send_static(self, rel):
@@ -817,14 +836,19 @@ def make_handler(session: LiveSession):
         def do_POST(self) -> None:  # noqa: N802
             path = urlsplit(self.path).path
             try:
-                body = self._body()
+                body = read_json_body(self)
+            except BodyError as e:
+                self.close_connection = True
+                self._send(e.status, {"error": "BAD_REQUEST", "message": str(e)})
+                return
+            try:
                 if path == "/jobs":
                     self._send(201, session.submit(body))
                 elif path == "/control":
                     self._send(200, session.control(body))
                 else:
                     self._send(404, {"error": "NOT_FOUND", "path": self.path})
-            except (ValueError, json.JSONDecodeError) as e:
+            except ValueError as e:
                 self._send(400, {"error": "BAD_REQUEST", "message": str(e)})
 
         def log_message(self, *args) -> None:  # quiet: the UI polls often

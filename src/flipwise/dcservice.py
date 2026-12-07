@@ -22,7 +22,7 @@ from flipwise.datacentre import InProcDatacentre, Started
 from flipwise.errors import DeploymentError, MigrationError, SimulationInvariantError
 from flipwise.models import DcConfig, DcState, Request, RunningInfo
 from flipwise.sites import SITES
-from flipwise.webstatic import QuietHTTPServer, ist_string, send_static
+from flipwise.webstatic import BodyError, QuietHTTPServer, ist_string, read_json_body, send_static
 
 PROTOCOL_VERSION = 1
 DEFAULT_TIMEOUT_S = 30.0
@@ -317,14 +317,10 @@ def make_server(
                               flush=True)  # fmt: skip
                         os._exit(3)
             try:
-                length = max(0, int(self.headers.get("Content-Length") or 0))
-                body = json.loads(self.rfile.read(length) or b"{}")
-            except ValueError as e:
-                self.close_connection = True  # the unread body would be taken as the next request
-                self._reply(400, {"error": BAD_REQUEST, "message": f"not JSON: {e}"})
-                return
-            if not isinstance(body, dict):
-                self._reply(400, {"error": BAD_REQUEST, "message": "body must be a JSON object"})
+                body = read_json_body(self)
+            except BodyError as e:
+                self.close_connection = True  # an unread body would be taken as the next request
+                self._reply(e.status, {"error": BAD_REQUEST, "message": str(e)})
                 return
             self._reply(*service.handle(method, self.path, body))
 

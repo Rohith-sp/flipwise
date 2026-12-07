@@ -114,7 +114,9 @@ def test_site_names_shared_with_dc_service():
 
 def _call(base: str, path: str, body: dict | None = None):
     data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(base + path, data=data)
+    req = urllib.request.Request(
+        base + path, data=data, headers={"Content-Type": "application/json"}
+    )
     try:
         with urllib.request.urlopen(req, timeout=5) as r:
             return r.status, r.headers.get("Content-Type"), r.read()
@@ -265,3 +267,28 @@ def test_live_cli_refuses_test_split():
 
     with pytest.raises(ConfigError, match="once only"):
         _cmd_live(argparse.Namespace(split="test"))
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"runtime_h": float("inf")},
+        {"runtime_h": float("nan")},
+        {"runtime_h": 1, "deadline_h": 10**9},
+        {"runtime_h": 1, "gpu_util": float("nan")},
+    ],
+)
+def test_live_submit_refuses_non_finite_or_huge_numbers(body):
+    """inf overflowed int() and NaN slipped past every comparison; both are now a 400."""
+    s = _session()
+    with pytest.raises(ValueError):
+        s.submit(body)
+    assert s.user_jobs == []
+
+
+def test_live_submit_keeps_only_parsed_fields():
+    """The raw body is untrusted and is echoed by GET /jobs/<id>; only parsed values are kept."""
+    s = _session()
+    job_id = s.submit({"runtime_h": 1, "note": "<img src=x onerror=alert(1)>"})["job_id"]
+    assert "note" not in s.submitted[job_id]
+    assert s.submitted[job_id]["runtime_h"] == 1.0

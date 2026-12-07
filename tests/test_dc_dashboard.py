@@ -124,12 +124,51 @@ def test_static_files_revalidate_and_compress():
 def test_non_object_json_body_is_a_bad_request():
     running = Running(0)
     try:
-        req = urllib.request.Request(running.url + "/reset", data=b"[1]", method="POST")
+        req = urllib.request.Request(running.url + "/reset", data=b"[1]", method="POST",
+                                     headers={"Content-Type": "application/json"})  # fmt: skip
         try:
             urllib.request.urlopen(req, timeout=5)
             raise AssertionError("expected 400")
         except urllib.error.HTTPError as e:
             assert e.code == 400 and json.loads(e.read())["error"] == "BAD_REQUEST"
+    finally:
+        running.stop()
+
+
+def _post_code(url: str, data: bytes, ctype: str | None) -> int:
+    headers = {"Content-Type": ctype} if ctype else {}
+    req = urllib.request.Request(url, data=data, method="POST", headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+def test_post_must_be_declared_json():
+    """A cross-origin page can POST text/plain without a preflight; such bodies are refused."""
+    running = Running(0)
+    try:
+        url = running.url + "/reset"
+        assert _post_code(url, b"{}", "text/plain") == 415
+        assert _post_code(url, b"{}", None) == 415
+    finally:
+        running.stop()
+
+
+def test_oversized_body_is_refused_before_reading():
+    running = Running(0)
+    try:
+        req = urllib.request.Request(running.url + "/reset", data=b"{}", method="POST",
+                                     headers={"Content-Type": "application/json",
+                                              "Content-Length": str(10**9)})  # fmt: skip
+        try:
+            urllib.request.urlopen(req, timeout=5)
+            raise AssertionError("expected 413")
+        except urllib.error.HTTPError as e:
+            assert e.code == 413
+        except (ConnectionResetError, urllib.error.URLError):
+            pass  # the server may close before the client finishes sending
     finally:
         running.stop()
 

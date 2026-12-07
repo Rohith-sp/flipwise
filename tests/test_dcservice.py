@@ -52,7 +52,9 @@ def client(service):
 
 def _status(url, path, method="POST", body=None):
     data = json.dumps(body or {}).encode()
-    request = urllib.request.Request(url + path, data=data, method=method)
+    request = urllib.request.Request(
+        url + path, data=data, method=method, headers={"Content-Type": "application/json"}
+    )
     try:
         with urllib.request.urlopen(request) as r:
             return r.status, json.loads(r.read())
@@ -224,7 +226,12 @@ def test_calls_before_reset_are_refused(service):
 def test_bad_requests_are_400_not_a_crash(client, service):
     assert _status(service.url, "/enqueue", body={"t": 0})[0] == 400
     assert _status(service.url, "/nope")[0] == 404
-    request = urllib.request.Request(service.url + "/dispatch", data=b"{not json", method="POST")
+    request = urllib.request.Request(
+        service.url + "/dispatch",
+        data=b"{not json",
+        method="POST",
+        headers={"Content-Type": "application/json"},
+    )
     with pytest.raises(urllib.error.HTTPError) as e:
         urllib.request.urlopen(request)
     assert e.value.code == 400

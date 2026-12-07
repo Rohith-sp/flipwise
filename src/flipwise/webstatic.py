@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import gzip
+import json
 import mimetypes
 import sys
 import threading
@@ -120,6 +121,48 @@ def send_static(handler: BaseHTTPRequestHandler, rel: str, cors: bool = False) -
 def ist_string(t_s: int) -> str:
     """A simulated Unix time as IST text. Formats the given value; never reads the wall clock."""
     return dt.datetime.fromtimestamp(t_s, _IST).strftime("%a %d %b %H:%M IST")
+
+
+# Request bodies are small JSON objects (one job, one control command); anything larger is refused
+# before it is read, so one request cannot exhaust memory.
+MAX_BODY_BYTES = 1 << 20
+
+
+class BodyError(ValueError):
+    """A request body that is refused; `status` is the HTTP code to answer with."""
+
+    def __init__(self, status: int, message: str) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def read_json_body(handler: BaseHTTPRequestHandler) -> dict:
+    """The request's JSON object body, or {} when it has none.
+
+    A body must be declared `application/json`: a browser can send a cross-origin POST without a
+    preflight only as a "simple" content type (text/plain, forms), so refusing those stops any web
+    page the user has open from driving these services. Raises BodyError (413, 415 or 400).
+    """
+    try:
+        length = int(handler.headers.get("Content-Length") or 0)
+    except ValueError:
+        raise BodyError(400, "Content-Length must be an integer") from None
+    if length < 0:
+        raise BodyError(400, "Content-Length must not be negative")
+    if length > MAX_BODY_BYTES:
+        raise BodyError(413, f"body larger than {MAX_BODY_BYTES} bytes")
+    ctype = (handler.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+    if handler.command == "POST" and ctype != "application/json":
+        raise BodyError(415, "Content-Type must be application/json")
+    if length == 0:
+        return {}
+    try:
+        body = json.loads(handler.rfile.read(length))
+    except ValueError as e:
+        raise BodyError(400, f"not JSON: {e}") from None
+    if not isinstance(body, dict):
+        raise BodyError(400, "body must be a JSON object")
+    return body
 
 
 # A browser that reloads or closes a page drops its open requests; the reply then has nowhere to go.

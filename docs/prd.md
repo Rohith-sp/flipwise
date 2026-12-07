@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document status | Implementation-ready draft. Supersedes v0.8.7 (5 Nov 2026), v0.8.6 (5 Nov 2026), v0.8.5 (4 Nov 2026), v0.8.4 (4 Nov 2026), v0.8.3 (4 Nov 2026), v0.8.2 (4 Nov 2026), v0.8.1 (4 Nov 2026), v0.8 (2 Nov 2026), v0.7 (29 Oct 2026), v0.6, v0.5.1 and v0.5 (29 Oct 2026), v0.4 (28 Oct 2026), v0.3 (24 Oct 2026), v0.2 (24 Oct 2026) and v0.1 (23 Oct 2026). Changes are listed in the changelog below. |
-| Version | 0.9.10 |
+| Version | 0.9.11 |
 | Revised | 28 November 2026 |
 | Project name | **Flipwise** (Python package and CLI `flipwise`) [Decision]: it re-evaluates decision flips wisely. Renamed from FlipSim on 25 Oct 2026. Availability of the name on GitHub and PyPI is [Open], not yet checked. |
 | Project context | RV College of Engineering, Experiential Learning, V Semester, AY 2026–27; SDG 9 |
@@ -17,6 +17,7 @@
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.9.11 | 7 Dec 2026 | Service input hardening (13.5, D74): request bodies must be `Content-Type: application/json` (else 415) and at most 1 MiB (else 413) on the datacentre service and the live server; the live server no longer allows cross-origin POST; a submitted live job must have finite numbers, times of at most 30 days, and a session holds at most 1,000 such jobs. No simulation change. |
 | 0.9.10 | 5 Dec 2026 | Scaling (14.1, 18.2 WP3, D73): on the guide's instruction, policies are compared by how their deterministic operation counts grow with load and with the number of sites (log-log slope, O(n)), not by CPU seconds, which depend on the machine; CPU time is no longer reported as a result, so the scaling runs no longer need `--jobs 1`. Region scaling (3 vs 5 sites) is reported the same way (fig8). |
 | 0.9.9 | 28 Nov 2026 | Statistics (14.7, D70, F28): `paired.csv` adds a crossed (trace slice × carbon start) bootstrap interval, used for headline claims; p-values are scoped to the sharp null on the replicates run. Deployment (13.5, D72): DT3-K, the datacentres as k3s pods on team laptops (slim image, node-label placement, no liveness probe), for the demo. Metrics (14.1, D71): deterministic operation counts `ops_profile_builds`, `ops_start_queries`, so the scaling study does not rest on CPU time from a throttling laptop. |
 | 0.9.8 | 27 Nov 2026 | Live demo (13.6, D69): five sites by default for the demo (`configs/regions5.yaml`), site-count agnostic API and UI (`/status` lists `sites`), two policies compared per page, one main chart per page with details behind "Show more", default speed 900; display only, no research change. |
@@ -1039,6 +1040,8 @@ flowchart LR
 | `POST /dispatch` | `{t}` | `{started: [{job_id, start_s, end_s}]}` in start order (first-fit, 8.3) | 409 `TIME_BACKWARDS` |
 | `POST /complete` | `{t, job_id}` | `{ok}`; releases resources | 409 if not running or `t ≠ end_s` |
 | `GET /state` | — | `{t, cap, used, queue: [job_id], running: [{job_id, start_s, gpu_req, cpu_req, mem_req_gb}]}` | — |
+
+[v0.9.11, D74] Every POST body must be declared `application/json` (else 415 `BAD_REQUEST`) and be at most 1 MiB (else 413), checked before it is read. A browser sends a cross-origin POST without a preflight only as a simple content type, so this stops any open web page from driving a service; the live server also answers cross-origin preflights for GET only.
 
 Rules:
 
