@@ -1,0 +1,4 @@
+# X11 (PRD §6.2.5, D77): synthetic vintages (GB error paths) vs learned Indian forecasts, same rules.
+# Validation only; needs a config that has the key: --config configs/x11.yaml.
+grid:
+  scenario.forecast_model: [synthetic, x11]

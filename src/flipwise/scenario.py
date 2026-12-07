@@ -151,6 +151,19 @@ def _load_power(cfg: dict, root: Path) -> tuple[PowerModel, str]:
     return model, mode
 
 
+def forecast_path(cfg: dict, root: Path = Path(".")) -> Path:
+    """The forecast change-log a replicate reads: the synthetic vintages of PRD §6.2.4 by default,
+    or the X11 learned forecasts with `scenario.forecast_model: x11` (PRD §6.2.5, D77)."""
+    kind = cfg.get("scenario", {}).get("forecast_model", "synthetic")
+    if kind == "synthetic":
+        return root / cfg["data"]["forecast"]
+    if kind != "x11":
+        raise ConfigError(f"scenario.forecast_model: expected synthetic or x11, got {kind!r}")
+    from flipwise.carbon_ml import ensure_x11_forecast
+
+    return ensure_x11_forecast(cfg, root)
+
+
 def load_or_fit_residuals(cfg: dict, root: Path = Path(".")) -> tuple[Residuals, dict]:
     """Residual quantiles for the configured calibration period, cached beside the data.
 
@@ -162,7 +175,7 @@ def load_or_fit_residuals(cfg: dict, root: Path = Path(".")) -> tuple[Residuals,
     )
     lo_s = int(dt.datetime(lo_d.year, lo_d.month, lo_d.day, tzinfo=dt.UTC).timestamp())
     hi_s = int(dt.datetime(hi_d.year, hi_d.month, hi_d.day, tzinfo=dt.UTC).timestamp()) + 86400
-    paths = [root / data[k] for k in ("forecast", "coverage", "truth")]
+    paths = [forecast_path(cfg, root), root / data["coverage"], root / data["truth"]]
     key = hashlib.sha256(
         canonical_json(
             {"inputs": [sha256_file(p) for p in paths], "regions": cfg["regions"],
@@ -307,7 +320,8 @@ def build_replicate(
     start_s = c0_s + min(shift_s, 0)
     # A day of earlier captures guarantees a vintage is already visible when the run starts.
     lead_in_s = start_s - 86400
-    forecast = pd.read_csv(root / data["forecast"])
+    forecast_file = forecast_path(cfg, root)
+    forecast = pd.read_csv(forecast_file)
     forecast = forecast[forecast["slot_utc"].between(lead_in_s, end_s)]
     coverage = pd.read_csv(root / data["coverage"])
     coverage = coverage[coverage["capture_utc"].between(lead_in_s, end_s - 1)]
@@ -327,7 +341,7 @@ def build_replicate(
     h = hashlib.sha256(canonical_json({"params": params, "report": report}).encode())
     h.update(canonical_json({"e05": residuals.e05, "e95": residuals.e95,
                              "by_region": residuals.by_region}).encode())  # fmt: skip
-    for p in (root / data[k] for k in ("jobs", "forecast", "coverage", "truth")):
+    for p in (root / data["jobs"], forecast_file, root / data["coverage"], root / data["truth"]):
         h.update(sha256_file(p).encode())
     if power.mode == "measured":
         h.update(sha256_file(usage_path).encode())  # type: ignore[arg-type]
