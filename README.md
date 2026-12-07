@@ -215,6 +215,7 @@ Dockerfile, docker-compose.yml   one image: three datacentre services, coordinat
 |---|---|
 | [docs/PROJECT_EXPLAINER.md](docs/PROJECT_EXPLAINER.md) | The one plain-language explainer: problem, architecture, data flow, every formula with worked examples, the toy traced minute by minute, policies, every command (Linux and PowerShell), results, the live demo and website, the Phase 2 slides, limitations and Phase 3 |
 | [docs/prd.md](docs/prd.md) | The specification: formulas, requirements, data rules |
+| [docs/EVIDENCE.md](docs/EVIDENCE.md) | Why decision-flip works: every formula with its derivation, proofs (P1, cost, determinism, information boundary, statistics), parameter justification, evidence and gaps, for the Phase 3 review |
 | [docs/decisions.md](docs/decisions.md) | Every design decision and finding, with reasons |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | Current development state and next steps |
 
