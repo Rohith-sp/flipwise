@@ -16,7 +16,7 @@ Formulas, proofs and examiner questions: `docs/EVIDENCE.md`. Current state: `doc
 | Load scaling, Big-O | Every policy O(n) in waiting jobs (slope 0.96–1.03); `decision_flip` does about half the work of `fixed_savings`/`periodic` (F30, D73) | `docs/scaling/`, fig7 |
 | Region scaling, 3 → 5 sites | Cost grows at most linearly in sites; ranking unchanged (F31, D67) | `docs/scaling/region_summary.csv`, fig8 |
 | Win/lose table | 55 rows: ties with `place_once` everywhere, never a loss; wins under heavy load (F32) | `docs/win_lose/win_lose.md` |
-| Five sites, full compare (F35) | No ML: `decision_flip` −25 kg vs `place_once` (tie), −43 kg vs `fcfs`, half the re-scores. With ML and heavy load: running | `docs/regions5/` |
+| Five sites, full compare (F35) | No ML: `decision_flip` −25 kg vs `place_once` (tie), −43 kg vs `fcfs`, half the re-scores. With ML (F36): `decision_flip` lowest of all policies, −91 kg (−2.7 %) vs `place_once`, 5.4× fewer re-scores than `fixed_savings`. Heavy load: running | `docs/regions5/` |
 | Figures | fig1–5, 7, 8 | `docs/figures/` |
 | Power bracket | kgCO2 reported as measured-to-nameplate range (D58, F25) | `docs/power_bracket/` |
 
