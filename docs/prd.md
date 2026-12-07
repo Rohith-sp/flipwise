@@ -1078,6 +1078,42 @@ AWS regions host the services; they do not change the carbon signal. A datacentr
 
 **Datacentre dashboards and one-command launch** (D62). Each `dc-serve` process also serves a display-only dashboard: `GET /` (page), `GET /live` (JSON of its capacity, queue, running set, counters, last 200 requests and a half-hourly history, all built from the simulated times in the requests) and `GET /static/...`. These routes are not simulation requests, never read the wall clock, and leave the §13.5 API and `--mode remote` outputs unchanged. `flipwise live --services local` starts the three services as child processes (`--base-port`, default 8101), runs the session in remote mode against them and stops them on exit.
 
+### 13.7 Other operators: `evaluate` and `advise-serve` [Decision, D76]
+
+**Purpose.** Let an operator with their own datacentres use Flipwise without the Indian data or the Alibaba trace: as a **tool** (`evaluate`: which policy fits my sites, jobs and grids?) and as a **service** (`advise-serve`: what should my scheduler do with its pending jobs now?). Both build the same `Scenario` / `SchedulerView` the simulator uses and run the same planner, feasibility checks and policies (§11: same inputs, only trigger and acceptance differ). No new dependency. Modules: `byod` (inputs → `Scenario`), `evaluate`, `advisor`.
+
+**Input schema (`evaluate`).** Times are integer Unix seconds UTC, slots 1,800 s, intensity gCO2/kWh.
+
+| File | Required | Optional |
+|---|---|---|
+| sites YAML | `datacentres: [{name, region, gpus, cpus, mem_gb}]` | `pue` per site (1–5, default 1); `power: {p_gpu_kw, p_cpu_kw}` (default 0.30, 0.01, §7.2); `deadlines: {slack_base_s, k_slack}` (default 14400, 2.0, §6.6); `planner: {h_defer_s, feasibility}`; `runtime_estimates: {n_min}`; `forecast: {noise, horizon_s, capture_every_s, seed}`; `policies: {<policy>: {params}}` (overrides `configs/policies.yaml`); `miss_allowance` (default 0.01) |
+| jobs CSV | `job_id, arrival_s, gpu, cpu, mem_gb, runtime_s` (actual runtime, evaluator only) | `user`; `deadline_s` (else `arrival + slack_base_s + k_slack · r_q90`); `r_q05_s, r_q50_s, r_q90_s, r_q95_s` (all four, else the §6.5 per-user table fitted on the same jobs) |
+| carbon CSV | `region, slot_s, g_per_kwh` (truth) | — |
+| forecast CSV (`--forecast`) | `region, slot_s, capture_s, g_per_kwh`, one full vintage per capture | — |
+
+Region ids are 1.. in sorted region-name order; sites keep file order as `dc_id`. Without a forecast file, vintages are derived from the truth: `F(r,k,c) = max(0, A(r,k) + noise · Ā_r · sqrt(min(k−c, 48 h)/24 h) · z)`, `z` standard normal from PCG64(`seed`), drawn in (capture, region, slot) order, one capture every `capture_every_s` over a `horizon_s` window, the first one slot before the start. Residuals e05, e95 (§6.8) are fitted on the same period (in-sample: an operator brings one period).
+
+**Checks** (`ConfigError` for sites and jobs, `CarbonDataError` for carbon): missing columns, blanks, non-finite or out-of-range numbers, non-integer seconds, duplicate ids or slots, slots off the 30-minute grid, gaps longer than two slots (shorter ones interpolated, R-ING-4), regions with different first or last slot, a region used by a site without data, jobs that fit no site, arrivals outside the carbon period, deadlines not after arrival or after the carbon end, quantiles not ordered, partial quantile or deadline columns, a forecast whose first capture is after the first arrival or that does not reach 24 h ahead.
+
+**Recommendation rule.** Candidates are the policies run except `pig` (reference only). Eligible: miss rate ≤ reference + `miss_allowance`, the reference being `place_once`'s miss rate (or the lowest candidate's if it did not run). Lowest kgCO2 wins; totals within 1e-9 kg tie and go to fewer full re-scores, then fewer moves, then lower miss rate, then the fixed policy order. Outputs: `runs/<policy>/` (the §16.1 files and `metrics.json`), `ranking.csv`, `report.md`, `inputs.json`.
+
+**Advisor endpoints.** `flipwise advise-serve` (default `127.0.0.1:8090`, stdlib `http.server`, D74 hardening: JSON-only POST, 1 MiB cap, no CORS headers). `GET /health` → status, version, policies. `POST /advise` body: `now_s`; `sites` (as above); `forecast: {capture_s ≤ now_s (default now_s), regions: {<region>: [[slot_s, g_per_kwh], ...]}}`; `pending: [{job_id, gpu, cpu, mem_gb, arrival_s ≤ now_s, deadline_s, r_q05_s..r_q95_s or runtime_estimate_s, placement: null | {site, release_s, queued}, n_moves?, last_rescored_s?}]`; optional `running: [{job_id, site, gpu, cpu, mem_gb, start_s, estimates}]`, `policy` (default `decision_flip`; any except `pig`), `params`, `power`, `planner`, `residuals: {e05: [4], e95: [4]}` (default zero). The request is rebuilt as a simulator state; then, in the §8.4 order, the carbon-update pass (rescue and re-planning of placed jobs) and the arrival of each new job in tie order, each decision applied before the next. Response per pending job: `action` (`keep`, `move`, `place`, `reject`), `plan` (site, `release_s`, score and interval in kg, projected starts q05/q50/q95, conservative finish, feasibility) and `steps` (the decisions.csv rows: S_a, S_b, LB, g_min, w_ab, θ_eff, reason); plus `work` (full re-scores, screened) and `request_sha256`. Invalid input → 400 with a message naming the field. `AdvisorClient` is the Python helper. Limit: the advisor keeps no memory, so `pred_error` (which compares with the forecast at its last re-plan) only rescues, and cooldowns use `last_rescored_s` when given.
+
+**Acceptance.**
+
+| ID | Requirement | Test |
+|---|---|---|
+| R-EVAL-1 | The shipped example (`examples/byod/`) runs every policy end to end and writes a ranked report with one recommendation, `pig` last | `test_example_end_to_end_r_eval_1` |
+| R-EVAL-2 | Same inputs give byte-identical `jobs.csv`, `decisions.csv`, `events.log`, `ranking.csv`, `report.md`, `inputs.json` | `test_deterministic_r_eval_2` |
+| R-EVAL-3 | The recommendation follows the rule above, ties included | `test_recommendation_rule_r_eval_3` |
+| R-EVAL-4 | An operator's forecast file replaces the derived forecasts | `test_forecast_file_r_eval_4` |
+| R-EVAL-5 | Each invalid input above fails with a clear `ConfigError` or `CarbonDataError` | `test_validation_errors_r_eval_5` |
+| R-ADV-1 | One decision per pending job, with the numbers; every move clears gate plus margin | `test_advice_shape_r_adv_1` |
+| R-ADV-2 | The same request gives the same response | `test_deterministic_r_adv_2` |
+| R-ADV-3 | No actual runtime is accepted and `pig` is refused (§8.7) | `test_no_runtime_actual_r_adv_3` |
+| R-ADV-4 | Invalid requests give 400 naming the field | `test_validation_r_adv_4` |
+| R-ADV-5 | HTTP round trip equals the in-process answer; non-JSON POST 415, no CORS header | `test_http_round_trip_r_adv_5` |
+
 ---
 
 ## 14. Metrics, experiments, calibration and fairness

@@ -1364,6 +1364,13 @@ The deck is `ppt-stuff/phase2/Flipwise_Phase2_Presentation.pptx` (18 slides, out
 
 **Rollout (proposed):** run it first in **shadow / advisory mode**, logging what it would do next to what the production scheduler does (this is the spirit of Phase 3 item X12), then switch to enforcement once the logged decisions are trusted.
 
+### 12.3 Built: `evaluate` and `advise-serve` (PRD §13.7, D76)
+
+- **Tool.** `uv run flipwise evaluate --sites S.yaml --jobs J.csv --carbon C.csv --out DIR` (same on Linux and PowerShell). Sites: name, grid region, GPUs, CPU cores, memory, optional PUE. Jobs: id, arrival, request, actual runtime; deadlines and runtime quantiles are derived if absent. Carbon: one intensity per region per 30-minute slot. Forecasts come from `--forecast`, or are derived from the carbon with seeded noise that grows with lead time (15% of the region's mean at 24 h ahead by default).
+- **What comes out.** One run folder per policy, `ranking.csv` and `report.md`. Rule: among real policies (not `pig`) whose miss rate is at most `place_once`'s plus 1 percentage point, the lowest kgCO2 wins; near-equal totals go to fewer full re-scores, then fewer moves.
+- **Example.** `examples/byod/` (synthetic: 3 sites, 300 jobs, one week; made by `scripts/make_byod_example.py`). With the frozen thresholds it recommends decision_flip: 293.9 kgCO2 against 301.4 for place_once and 346.9 for fcfs, with 844 full re-scores against 1,344 for fixed_savings.
+- **Service.** `uv run flipwise advise-serve` listens on 127.0.0.1:8090. `POST /advise` takes the current time, sites, the latest forecast, running jobs and pending jobs (with their current plan, if any) and returns keep, move to site X at time T, or place, with S_a, S_b, the screen bound, the gate and the noise width. Same request, same answer; it never needs an actual runtime.
+
 ---
 
 ## 13. Limitations, open items and the Phase 3 plan
