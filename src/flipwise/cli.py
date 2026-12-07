@@ -243,6 +243,25 @@ def _cmd_dc_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_evaluate(args: argparse.Namespace) -> int:
+    from flipwise.evaluate import evaluate, parse_policies
+
+    r = evaluate(args.sites, args.jobs, args.carbon, args.out, args.forecast,
+                 parse_policies(args.policies))  # fmt: skip
+    cols = ["rank", "policy", "kg_co2", "miss_rate", "stage2_calls", "moves"]
+    print(r["table"][cols].to_string(index=False))
+    print(f"recommended: {r['recommended']}")
+    print(f"wrote {args.out / 'report.md'} and {args.out / 'ranking.csv'}")
+    return 0
+
+
+def _cmd_advise_serve(args: argparse.Namespace) -> int:
+    from flipwise.advisor import serve
+
+    serve(args.host, args.port)
+    return 0
+
+
 def _experiment_args(parser: argparse.ArgumentParser) -> None:
     source = parser.add_argument_group("source")
     source.add_argument("--config", type=Path, default=None, help="experiment config")
@@ -373,6 +392,26 @@ def build_parser() -> argparse.ArgumentParser:
     ds.add_argument("--crash-at-request", type=int, default=None, metavar="N",
                     help="testing only (R-DEP-3): exit on the N-th simulation request")  # fmt: skip
     ds.set_defaults(func=_cmd_dc_serve)
+
+    ev = sub.add_parser("evaluate", help="your own sites, jobs and carbon: rank every policy "
+                        "(§13.7)")  # fmt: skip
+    ev.add_argument("--sites", type=Path, required=True, help="sites YAML")
+    ev.add_argument("--jobs", type=Path, required=True, help="jobs CSV")
+    ev.add_argument("--carbon", type=Path, required=True, help="carbon intensity CSV (truth)")
+    ev.add_argument(
+        "--forecast",
+        type=Path,
+        default=None,
+        help="forecast captures CSV; default: derived from --carbon with seeded noise",
+    )
+    ev.add_argument("--policies", default="all", help="comma-separated, or all")
+    ev.add_argument("--out", type=Path, required=True, help="output folder")
+    ev.set_defaults(func=_cmd_evaluate)
+
+    adv = sub.add_parser("advise-serve", help="HTTP advisor for an external scheduler (§13.7)")
+    adv.add_argument("--host", default="127.0.0.1")
+    adv.add_argument("--port", type=int, default=8090)
+    adv.set_defaults(func=_cmd_advise_serve)
 
     rp = sub.add_parser("report", help="rebuild tables and figures from saved logs only")
     rp.add_argument("--runs", type=Path, required=True, help="results/compare_<hash>")

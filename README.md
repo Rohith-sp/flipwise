@@ -154,6 +154,17 @@ docker compose --profile live up --build dc-delhi dc-mumbai dc-chennai dc-kolkat
 
 Every page compares decision-flip with one policy picked in the sidebar (default fixed_savings); extra detail sits behind "Show more". Pages: Overview, Head-to-head (re-scores per forecast update; all policies under "Show more"), Scheduler (carbon per site and "Why this job moved"), Datacentres (one tab per site), Job tracker (submit a job and follow each policy's decisions), Scale projection, Test results, Architecture. Demo script and what each page shows: [docs/PROJECT_EXPLAINER.md §10](docs/PROJECT_EXPLAINER.md#10-the-live-demo-and-the-website).
 
+### Use Flipwise on your own datacentres
+
+Bring a sites YAML, a jobs CSV and a carbon CSV (schema in [PRD §13.7](docs/prd.md)); Flipwise runs every policy on them and recommends one. The synthetic example runs in seconds from a clean clone (same commands on Linux and PowerShell):
+
+```bash
+uv run flipwise evaluate --sites examples/byod/sites.yaml --jobs examples/byod/jobs.csv --carbon examples/byod/carbon.csv --out results/byod
+uv run flipwise advise-serve --port 8090        # HTTP advisor: GET /health, POST /advise
+```
+
+`results/byod/report.md` holds the ranking (kgCO2, deadline miss rate, full re-scores, moves) and the rule behind the recommendation. An external scheduler posts its sites, current forecast and pending jobs to `/advise` (example body: `examples/byod/advise_request.json`, Python helper `flipwise.advisor.AdvisorClient`) and gets keep, move or place per job with the numbers behind it.
+
 ### Experiments
 
 These need the processed data (see [Data](#data)).

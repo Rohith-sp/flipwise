@@ -1,0 +1,10 @@
+# Example operator: three sites on three grids (synthetic, PRD §13.7).
+name: example-operator
+datacentres:
+  - {name: north-dc, region: grid-north, gpus: 12, cpus: 192, mem_gb: 1536, pue: 1.3}
+  - {name: west-dc, region: grid-west, gpus: 12, cpus: 192, mem_gb: 1536, pue: 1.2}
+  - {name: south-dc, region: grid-south, gpus: 8, cpus: 128, mem_gb: 1024, pue: 1.2}
+power: {p_gpu_kw: 0.30, p_cpu_kw: 0.01}
+deadlines: {slack_base_s: 14400, k_slack: 2.0}
+forecast: {noise: 0.15, horizon_s: 172800, capture_every_s: 1800, seed: 0}
+miss_allowance: 0.01
