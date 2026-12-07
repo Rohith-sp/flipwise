@@ -7,3 +7,5 @@ Built by `scripts/make_figures.py` from committed CSVs only.
 - `fig3_carbon_vs_cost.png` / `fig3_carbon_vs_cost.pdf`: source `docs/test_results/summary.csv`
 - `fig4_theta_sweep.png` / `fig4_theta_sweep.pdf`: source `docs/validation/sweep_means.csv`
 - `fig5_screen_pass_rate.png` / `fig5_screen_pass_rate.pdf`: source `docs/validation/sweep_means.csv`
+- `fig7_load_scaling.png` / `fig7_load_scaling.pdf`: source `docs/scaling/load_summary.csv`
+- `fig8_region_scaling.png` / `fig8_region_scaling.pdf`: source `docs/scaling/region_summary.csv`

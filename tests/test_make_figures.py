@@ -38,10 +38,22 @@ def test_cost_and_scaling_figures(tmp_path):
         {
             "policy": ["a"] * 3,
             "mean_waiting_jobs": [10, 100, 1000],
-            "scheduler_placement_s": [1.0, 10.0, 100.0],
+            "ops_profile_builds": [5, 50, 500],
+            "ops_start_queries": [20, 200, 2000],
         }
     ).to_csv(sc, index=False)
+    rg = tmp_path / "regions.csv"
+    pd.DataFrame(
+        {
+            "sites": [3, 5],
+            "policy": ["a", "a"],
+            "ops_profile_builds": [10, 15],
+            "ops_start_queries": [100, 170],
+        }
+    ).to_csv(rg, index=False)
     out = tmp_path / "o"
-    mf.main(["--out", str(out), "--root", str(tmp_path), "--scaling", str(sc)])
-    for n in ["fig2_cost", "fig3_carbon_vs_cost", "fig7_load_scaling"]:
+    args = ["--out", str(out), "--root", str(tmp_path), "--scaling", str(sc), "--regions", str(rg)]
+    mf.main(args)
+    # fig7 and fig8 compare growth of operation counts, not CPU seconds (D71, D73).
+    for n in ["fig2_cost", "fig3_carbon_vs_cost", "fig7_load_scaling", "fig8_region_scaling"]:
         assert (out / f"{n}.png").exists() and (out / f"{n}.pdf").exists()

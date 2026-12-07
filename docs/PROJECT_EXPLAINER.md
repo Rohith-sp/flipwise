@@ -1392,6 +1392,8 @@ The deck is `ppt-stuff/phase2/Flipwise_Phase2_Presentation.pptx` (18 slides, out
 
 ### 13.3 Phase 3 plan
 
+**Status (5 Dec 2026):** items 1, 2, 3 (X10 only) and the analysis in 6 are done: load and region scaling (F30, F31), sensitivity sweeps and ablations with the win/lose table (F29, F32), X10 (D68, F27). X11 and X12 are out of scope; item 5 (AWS) was dropped (D66) and replaced by DT3-K on k3s (D72); item 4 stays open (B3). Current state: `docs/HANDOFF.md`.
+
 1. **Scale the tests up.** The full trace (about 730,000 jobs) or larger sampling, more weeks, tighter CIs; show how the savings grow with the number of jobs. New claims need data not yet used for tuning.
 2. **Ablations and sensitivity sweeps** on validation data (§9.8): which part of decision-flip does what, and where re-planning matters (load, slack, forecast quality, spread, the Eastern grid).
 3. **Machine learning in the inputs, not the rules (D61):**
@@ -1419,6 +1421,8 @@ Why the rules stay rule-based: the value of the trigger is that it is provable (
 | 5 Nov | v0.8.6–v0.8.7 | Validation (12 replicates, 300 runs) and threshold freeze (D47) |
 | 10–11 Nov | v0.8.8–v0.8.9 | Post-freeze team decisions (D49–D52); DT1 local split complete on Windows and Linux; DT2 Docker passes R-DEP-1/2/3, also from a clean clone |
 | 12 Nov | v0.9–v0.9.3 | Test set run once (F21); cited power bracket (D58) and re-measurement with identical decisions (F25); live demo mode (D60); Phase 3 ML plan (D61); per-datacentre dashboards and one-command launch (D62) |
+| 24–28 Nov | v0.9.4–v0.9.9 | Phase 2 review answers (D63); Phase 3 scope fixed (D66); X10 learned runtimes (D68), 5-site regions (D67), 5-site demo (D69); crossed bootstrap and Holm p-values (D70); DT3-K on k3s (D72) |
+| 2–5 Dec | v0.9.10 | All 15 long-run parts done; scaling judged by operation-count growth (D73); findings F29–F32; win/lose table, scaling tables, fig7 and fig8 |
 
 From here on, decisions and findings are recorded in `docs/decisions.md` and the current state in `docs/HANDOFF.md`.
 
@@ -1559,10 +1563,10 @@ Validation: 12 replicates, sampling 0.1. Selection rule (PRD §14.5): lowest kgC
 | `cooldown_s` | 1,800 s | Swept 1,800, 7,200 (validation, 12 replicates, 24 Nov) | `decision_flip` kgCO2 3,285 / 3,272 (paired diff −12.9, CI ±51.9), moves 2,289 / 1,518; `fixed_savings` 3,287 / 3,302 (+15.2, ±77.6), moves 5,938 / 3,306. Carbon is within noise either way, so the longer cooldown only trades moves for nothing measurable; 1,800 stays because it equals the forecast interval and P1 holds only there. |
 | `max_moves` | 3 | Swept 1, 3, 10 (validation, 12 replicates, 24 Nov) | `decision_flip` kgCO2 3,275 / 3,285 / 3,282 (1 and 10 against 3: −10.1 ±40.3, −3.1 ±40.5), moves 1,840 / 2,289 / 2,389; `fixed_savings` 3,281 / 3,287 / 3,240 (−5.9 ±47.0, −46.7 ±79.7), moves 3,797 / 5,938 / 6,326. Miss rate 4.1–4.3 % in every cell. Carbon is within noise of 3 at every cap, and 10 gives only about 4 % more moves than 3 for `decision_flip`, so 3 is not tuned but harmless. Stops thrashing: each move of a queued job loses its queue place. Applied identically to every re-planner, so it cannot favour `decision_flip`. |
 | `n_min` (runtime quantiles) | 20 jobs per user | Data rule | Below 20 jobs a q90 is unreliable. 756 of 1,307 users qualify, and they own 99.5 % of jobs. |
-| ρ (load) | 0.7 | Design default; **open**, sweep `configs/sweeps/sens_rho.yaml` not run | Default for a moderately loaded cluster. |
-| Slack | 4 h + 2·q90 | Design default; **open**, sweeps `sens_slack_base.yaml` and `sens_k_slack.yaml` not run | Default; sensitivity not yet measured. |
+| ρ (load) | 0.7 | Swept (validation, `sens_rho.yaml`, 5 Dec) | `decision_flip` vs `place_once` is a tie in every ρ cell on the crossed CI (F32, `docs/win_lose/`). Design default, not tuned. |
+| Slack | 4 h + 2·q90 | Swept base 1 h / 4 h / 24 h and k 1.5 / 2 / 4 (validation, 5 Dec) | Tie with `place_once` and `fixed_savings` in every cell; `decision_flip` needs 0.39–0.80 of `fixed_savings`' re-scorings (F32). Design default, not tuned. |
 
-Open items, so the paper does not overclaim: the `max_moves` and `cooldown_s` sweeps are done (above, F26; no setting is distinguishable from the default on carbon), and the ρ and slack sensitivity sweeps have not been run. Until they are, state these four values as design defaults, not as tuned values.
+All four sweeps are done: `max_moves` and `cooldown_s` (F26) and ρ and slack (F32). No setting is distinguishable from the default on carbon, so state these values as design defaults, not as tuned values.
 
 ### 17.4 Cost comparison: time complexity
 
@@ -1617,6 +1621,8 @@ Source: `docs/test_results/summary.csv` (columns `scheduler_placement_s`, `sched
 - `decision_flip` uses 42 % less total scheduler CPU than `fixed_savings` (93.1 s against 159.4 s) and 39 % less than `periodic` (153.5 s).
 - It does so at about the same carbon: 3,853 kg against 3,865 kg (`fixed_savings`) and 3,871 kg (`periodic`), measured-power lower bracket (`docs/power_bracket/`, F25).
 - `pred_error` uses slightly less CPU than `decision_flip` (88.3 s) but makes 75 % more moves (4,122 against 2,359).
+
+**Phase 3 (D73):** the guide asked to compare by growth, not seconds, because CPU time depends on the machine. The load and region scaling study therefore uses deterministic operation counts (`ops_profile_builds`, `ops_start_queries`): every policy is O(n) in waiting jobs (log-log slope 0.96–1.03, F30), `decision_flip` does about half the work of `fixed_savings`/`periodic`, and 3 → 5 sites costs at most linear extra work (F31). Tables in `docs/scaling/`, figures fig7 and fig8 in `docs/figures/`. The CPU-time table above stays as a one-machine illustration.
 
 Suggested sentence for the paper: "Worst-case complexity is O(N·C·S) per update for every re-planner; decision-flip lowers expected cost with an O(N·R·S) screen that is about 7.6 times cheaper per job than a full re-score, which measured CPU time confirms (93 s vs 159 s for fixed-savings, −42 %)."
 

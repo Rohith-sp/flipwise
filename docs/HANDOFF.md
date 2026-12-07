@@ -2,7 +2,15 @@
 
 Current state of the work, for a teammate or a new Claude Code session. Keep it short and overwrite it as things change; history belongs in `decisions.md`.
 
-**Last updated:** 28 Nov 2026 · **PRD version: 0.9.9**
+**Last updated:** 5 Dec 2026 · **PRD version: 0.9.10**
+
+## 5 Dec 2026: all long runs done, results frozen (D73)
+
+- **Parts 1–15 of `scripts/run_part.sh` are done** (night runs 2 and 5 Dec). Result folders are in the table below. Part 14's `place_once` row was merged into `results/sweep_f2b0b80aff12` by re-running that sweep with both policies (it reused the runs; nothing was recomputed).
+- **Guide's rule (D73):** compare policies by how operation counts grow with load and sites (O(n)), not by CPU seconds. fig7 now plots only `ops_profile_builds`/`ops_start_queries`; new fig8 shows 3 vs 5 sites. PRD v0.9.10.
+- **Findings F29–F32** in `decisions.md`: the screen changes no decision and cuts re-scorings 2.5× (F29); every policy is O(n) in waiting jobs, `decision_flip` does about half the work of `fixed_savings`/`periodic` (F30); 3 → 5 sites costs at most linear (F31); win/lose: never worse than `place_once`, ties on every sensitivity cell, wins at higher load on 2 replicates (F32).
+- **Written:** `docs/scaling/` (load and region tables), `docs/win_lose/`, `docs/figures/` (fig1–5, 7, 8; fig6 skipped: it needs `sweep_means.csv`, and the win/lose table covers rho), `paired.csv` in `docs/validation/` and `docs/test_results/` recomputed from the committed `summary.csv` with crossed CIs (old columns reproduced exactly; no runs, test split untouched).
+- **Left:** demo click-through, k3s K1 (`bash scripts/k3s/k3d_cluster.sh up && bash scripts/k3s/k3s_check.sh`), slides and report (stage D, 14–15 Dec). Review 16 Dec.
 
 ## 28 Nov 2026: method review and new work (not yet pushed, no tests run locally)
 
@@ -86,6 +94,12 @@ Times are guesses from earlier validation runs (50–250 s each); part 1 calibra
 | 5–6 sens_rho (all 7) | `results/sweep_77ac46088594` |
 | 7 sens_interval_scale | `results/sweep_8dbdb2616251` |
 | 8 runtime_model (X10) | `results/sweep_4ac95cb56509` |
+| 9 region scaling, 3 sites | `results/compare_f0af46e3e7b5` |
+| 10 region scaling, 5 sites | `results/compare_b3651dc10c12` |
+| 11 load 0.05, 0.1 | `results/sweep_1cb9eb644553` |
+| 12 load 0.25 | `results/sweep_7041c71abf24` |
+| 13 load 0.05–0.5 table | `results/sweep_efd29f10558e` |
+| 14–15 load 1.0 (both policies) | `results/sweep_f2b0b80aff12` |
 | 9–15 | not run yet |
 
 **Other short checks:**
@@ -127,6 +141,8 @@ To explore the code, use `graphify query "<question>"` if the graph is built.
 - **Deployment:** DT1 (local split) is complete: `dc-serve`, `--mode remote`, `local_cluster.sh` and `.ps1`, R-DEP-1/3/4/7 and overhead numbers (R-DEP-5, F18) all pass on Windows and Linux (Fedora, 11 Nov; 247 tests). The scripted driver (step 5) was dropped (D53). **DT2 Docker is built (11 Nov, D56, F20):** `Dockerfile`, `docker-compose.yml`, `.dockerignore`, and `scripts/docker_check.sh`, which passes R-DEP-1 (all seven policies on the toy), R-DEP-2 (dev week) and R-DEP-3 (a killed container) on Fedora. It also passed from a clean clone (11 Nov, F20). **Not done:** one run on a Windows laptop with Docker Desktop (the last DT2 exit item); DT3 AWS. Demo: `bash scripts/local_cluster.sh --scenario tests/fixtures/toy --policy decision_flip` (Linux/Git Bash) or `.\scripts\local_cluster.ps1 --scenario tests/fixtures/toy --policy decision_flip` (PowerShell); never run two copies of `tests/test_local_cluster.py` at once (same ports). Plotly dashboard charts are not built (optional; Matplotlib default is in place).
 
 ## Next steps
+
+> **5 Dec:** the list below is the older plan, kept for its commands. Steps 2 and 5 (ablations, ρ/slack sweeps) and step 4's X10 are done (F29–F32, D68); X11/X12 are out of scope (D66). What is left is in the 5 Dec section at the top.
 
 **Phase 3 plan: PRD §18.2 (D64), scope and dates fixed by D66 (see the top of this file).** Order: WP1 open sweeps and ablations (step 2 below) and WP2 rigor (P1 proof, complexity, Holm-corrected stats) together with WP3 scaling study; then WP4 X10 (step 4); WP5 X11 as stretch; WP6 the pre-registered final run (needs team and guide agreement first); WP7 paper. Every choice before WP6 uses validation data only.
 

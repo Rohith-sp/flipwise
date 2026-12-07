@@ -30,6 +30,12 @@ CPU_COLS = [
 SAVED: list[tuple[str, str]] = []  # (figure name, source) for the README
 
 
+OPS_PANELS = [
+    ("ops_profile_builds", "Wait-profile builds per run"),
+    ("ops_start_queries", "Wait-profile queries per run"),
+]
+
+
 def style() -> None:
     plt.rcParams.update(
         {
@@ -203,13 +209,11 @@ def fig7(out: Path, scaling: Path | None) -> None:
     d = read(f)
     if d is None or "mean_waiting_jobs" not in d:
         return skip(name, f"{f} missing or lacks mean_waiting_jobs")
-    d = d.copy()
-    d["cpu_s"] = d[[c for c in CPU_COLS if c in d]].sum(axis=1)
-    # CPU time depends on the machine (and its throttling); the operation count does not (D71),
-    # so it is plotted beside CPU time when the summary has it.
-    panels = [("cpu_s", "Scheduler CPU (s per run)")]
-    if "ops_start_queries" in d and d["ops_start_queries"].fillna(0).gt(0).any():
-        panels.append(("ops_start_queries", "Wait-profile queries per run"))
+    # Policies are compared by how their operation counts grow with load (D71, D73), not by CPU
+    # seconds: CPU time depends on the machine and its throttling, the counts do not.
+    panels = [(c, lab) for c, lab in OPS_PANELS if c in d and d[c].fillna(0).gt(0).any()]
+    if not panels:
+        return skip(name, f"{f} has no operation counts (D71)")
     fig, axes = plt.subplots(1, len(panels), figsize=(W * len(panels), 2.8), squeeze=False)
     for ax, (col, label) in zip(axes[0], panels, strict=True):
         for i, (pol, g) in enumerate(d.groupby("policy")):
@@ -232,6 +236,29 @@ def fig7(out: Path, scaling: Path | None) -> None:
     save(fig, out, name, str(f))
 
 
+def fig8(out: Path, regions: Path | None) -> None:
+    name = "fig8_region_scaling"
+    if regions is None:
+        return skip(name, "no --regions given")
+    d = read(regions)
+    if d is None or "sites" not in d:
+        return skip(name, f"{regions} missing or lacks sites")
+    panels = [(c, lab) for c, lab in OPS_PANELS if c in d]
+    fig, axes = plt.subplots(1, len(panels), figsize=(W * len(panels), 2.8), squeeze=False)
+    sites = sorted(d["sites"].unique())
+    pols = sorted(d["policy"].unique())
+    x = np.arange(len(pols))
+    wd = 0.8 / len(sites)
+    for ax, (col, label) in zip(axes[0], panels, strict=True):
+        for k, n in enumerate(sites):
+            g = d[d["sites"] == n].set_index("policy").reindex(pols)
+            ax.bar(x + k * wd, g[col], wd, color=PAL[k % 8], label=f"{n} sites")
+        ax.set_xticks(x + wd * (len(sites) - 1) / 2, pols, rotation=20)
+        ax.set_ylabel(label)
+        ax.legend(frameon=False)
+    save(fig, out, name, str(regions))
+
+
 def write_readme(out: Path) -> None:
     lines = ["# Figures", "", "Built by `scripts/make_figures.py` from committed CSVs only.", ""]
     lines += [f"- `{n}.png` / `{n}.pdf`: source `{s}`" for n, s in SAVED]
@@ -243,6 +270,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--out", default="docs/figures")
     ap.add_argument("--sweep", action="append", default=[], metavar="NAME=PATH")
     ap.add_argument("--scaling")
+    ap.add_argument("--regions", help="region_summary.csv: sites, policy, ops columns")
     ap.add_argument("--root", default=str(ROOT), help="repo root holding docs/")
     a = ap.parse_args(argv)
     root = Path(a.root)
@@ -259,6 +287,7 @@ def main(argv: list[str] | None = None) -> None:
     fig4_5(out, read(root / "docs/validation/sweep_means.csv"))
     fig6(out, sweeps)
     fig7(out, Path(a.scaling) if a.scaling else None)
+    fig8(out, Path(a.regions) if a.regions else None)
     write_readme(out)
 
 

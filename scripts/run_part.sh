@@ -7,7 +7,7 @@
 # A part stopped half way (Ctrl+C, crash, power) resumes when run again: each finished run is
 # reused by run_id (experiment.py), only the runs in progress are redone. Done parts are listed
 # in results/parts_done.txt. Env: JOBS=5 workers for parts 1-8 (lower it if the laptop gets hot);
-# LIMIT=6h for each sampling-1.0 part. Parts 9-15 measure CPU time: --jobs 1, nothing else running.
+# LIMIT=6h for each sampling-1.0 part. Parts 9-15 are compared by operation counts (D71), not CPU seconds, so they run in parallel too.
 set -u
 SELF=$(realpath "$0")
 cd "$(dirname "$0")/.." || exit 1
@@ -78,17 +78,17 @@ part() {
         uv run flipwise build-forecasts --config configs/regions5.yaml || return 1
       fi
       uv run flipwise compare --config "configs/$cfg.yaml" --split validation \
-        --policies $SCALE4 --replicates 2 --jobs 1
+        --policies $SCALE4 --replicates 2 --jobs "$JOBS"
       ;;
-    11) sweep "$(grid s_low "0.05, 0.1")" $SCALE4 1 --replicates 2 ;;
-    12) sweep "$(grid s_025 0.25)" $SCALE4 1 --replicates 2 ;;
-    13) sweep $S/scaling_sampling.yaml $SCALE4 1 --replicates 2 ;;
+    11) sweep "$(grid s_low "0.05, 0.1")" $SCALE4 "$JOBS" --replicates 2 ;;
+    12) sweep "$(grid s_025 0.25)" $SCALE4 "$JOBS" --replicates 2 ;;
+    13) sweep $S/scaling_sampling.yaml $SCALE4 "$JOBS" --replicates 2 ;;
     14 | 15)
       local p=place_once
       [ "$1" = 15 ] && p=decision_flip
       timeout "$LIMIT" uv run flipwise sweep --config configs/base.yaml \
         --sweep $S/scaling_sampling_full.yaml --split validation --policies $p \
-        --replicates 2 --jobs 1
+        --replicates 2 --jobs 2
       local rc=$?
       # A timeout at full load is a result (the policy does not finish in LIMIT), not a failure.
       [ "$rc" = 124 ] && echo "TIMEOUT after $LIMIT: record this as the result" && return 0

@@ -119,6 +119,8 @@ Test set: 16 replicates (4 trace weeks × 4 carbon weeks, Sep 2023 – Jan 2024)
 - Even the oracle saves at most about 1–2 % over never re-planning on this data, so the value of a trigger is in how cheaply it reaches that carbon.
 - About 93 % of deadline misses are jobs that ran longer than their 90th-percentile runtime estimate; improving that estimate is the first planned extension.
 
+Phase 3 (validation data, 5 Dec 2026): every policy's work grows linearly with the number of waiting jobs, and `decision_flip` does about half the work of `fixed_savings` and `periodic`; going from 3 to 5 sites costs at most linear extra work; the screen changes no decision and cuts full re-scores 2.5×; across all sensitivity sweeps `decision_flip` is never worse than `place_once` on carbon. See [docs/scaling/](docs/scaling/README.md), [docs/win_lose/](docs/win_lose/win_lose.md), [docs/figures/](docs/figures/README.md).
+
 Details: [docs/test_results/](docs/test_results/README.md), [docs/power_bracket/](docs/power_bracket/README.md), [docs/validation/](docs/validation/README.md).
 
 ## Quick start
