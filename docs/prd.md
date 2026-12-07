@@ -277,6 +277,16 @@ For each GB source region `g`: `F_gb(g, k, v)` is the forecast for slot `k` as o
 - Why not random noise: independent noise per `(k, v)` would make forecasts jitter between consecutive captures, inflating churn for every re-planning policy and unfairly favouring a noise margin. Real error paths revise smoothly, as operational forecasts do.
 - Limitation, stated in every report: the errors have the statistical structure of a real operational forecast, but their causes are British weather, not Indian monsoon or solar variability.
 
+#### 6.2.5 X11 learned Indian forecasts [Built, Phase 3, D77]
+
+An optional forecast source in place of 6.2.4, selected by `scenario.forecast_model: x11` (absent or `synthetic` keeps 6.2.4, so every earlier result stays byte-identical). Code: `carbon_ml.py`; evaluation: `scripts/eval_x11.py`, `docs/x11/`.
+
+- **Inputs, known at capture `v` only (8.7).** Indian truth of IST days whose PSP report is out: day `d` becomes known at 06:00 IST on `d + 1`, because the constructed truth of a day uses that day's report (6.2.2), so slots of the current day would leak its fuel mix. Features for slot `k`: the same slot on the last published day and the day before, the same slot a week before `k`, the same slot averaged over the last 7 published days, the last published day's mean, two harmonics of the slot of day, a weekend flag, and the gap in days (1–4) from the last published day to `k`. No outside weather data: weather acts through the intensity history. The fuel mix enters only through intensity (truth carries no fuel shares).
+- **Model.** Per region, linear quantile regression for q05, q50, q95 (pinball loss, iteratively reweighted least squares, numpy, no randomness). Gradient-boosted quantile trees (scikit-learn, `--extra ml`) were the second candidate; the family was chosen on validation (linear: pinball 6.8 vs 14.0 g/kWh, F34).
+- **Fit window.** Truth slots 13 Mar – 30 Jun 2023 (the carbon fit period of 14.3); later truth is dropped before fitting. Validation (1 Jul – 31 Aug 2023) chose the family only; the test period is never read.
+- **Output.** A change-log in the `carbon_forecast.csv` schema (6.7) with q50 as `forecast_g_per_kwh`, `source = x11-linear`, on the same captures and windows as `capture_coverage.csv`; values rounded to 4 decimals. Intervals use the residual model of 6.8 refitted on the X11 vintages (cache `carbon_residuals_x11.json`), so policies, planner and screen consume X11 unchanged. Built on first use and cached as `data/processed/carbon_forecast_x11.csv` with a manifest (`.json`: input checksums, fit window, coefficients, file SHA-256).
+- **Limitation.** A day-ahead statistical model on constructed truth: within-day shapes are national (6.2.2), so X11 partly learns the construction. Captures inside the fit period are in-sample.
+
 **Two views of carbon data [Decision]:**
 
 | View | Definition | Who may read it |
