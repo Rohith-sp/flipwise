@@ -1535,6 +1535,8 @@ From here on, decisions and findings are recorded in `docs/decisions.md` and the
 
 Recorded on 24 Nov 2026 (decision D63). This section lists what the guide asked for at the Phase 2 review and the answers we have prepared, so they can go straight into the research paper. Every number below was checked against `docs/test_results/summary.csv`, `docs/validation/sweep_means.csv`, `docs/validation/carbon_coverage.csv` or `docs/power_bracket/`. Items marked **open** have not been run yet; the paper must not claim them.
 
+The formulas, proofs and evidence of this section are collected, with full proofs and a list of gaps, in [EVIDENCE.md](EVIDENCE.md).
+
 ### 17.1 Feedback received
 
 The guide asked for four things:
