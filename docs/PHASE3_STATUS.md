@@ -1,0 +1,65 @@
+# Phase 3 status: done and remaining (7 Dec 2026)
+
+Review on **16 Dec 2026**. Scope: PRD §18.2 (D66). Decisions and findings: `docs/decisions.md`.
+Formulas, proofs and examiner questions: `docs/EVIDENCE.md`. Current state: `docs/HANDOFF.md`.
+
+## Done
+
+### Experiments (validation data only; results frozen 5 Dec, D73)
+
+| Work | Result | Where |
+|---|---|---|
+| Long runs, parts 1–15 | All done | `scripts/run_part.sh`, HANDOFF |
+| Headline vs `place_once` | Validation −146 kg CO2, crossed CI −282 to −30 (F28). Test −55 kg, CI −191 to +35, crosses 0. Misses +0.2 pp, inside the 1 pp allowance | `docs/validation/`, `docs/test_results/` |
+| Statistics | Crossed bootstrap CI (D70), Holm-corrected p-values, Cohen's d_z | `paired.csv` |
+| Screen ablation (P1 in practice) | Same kgCO2 and misses with the screen on or off; 2.5× fewer full re-scorings (F29) | `docs/win_lose/` |
+| Load scaling, Big-O | Every policy O(n) in waiting jobs (slope 0.96–1.03); `decision_flip` does about half the work of `fixed_savings`/`periodic` (F30, D73) | `docs/scaling/`, fig7 |
+| Region scaling, 3 → 5 sites | Cost grows at most linearly in sites; ranking unchanged (F31, D67) | `docs/scaling/region_summary.csv`, fig8 |
+| Win/lose table | 55 rows: ties with `place_once` everywhere, never a loss; wins under heavy load (F32) | `docs/win_lose/win_lose.md` |
+| Figures | fig1–5, 7, 8 | `docs/figures/` |
+| Power bracket | kgCO2 reported as measured-to-nameplate range (D58, F25) | `docs/power_bracket/` |
+
+### Machine learning
+
+| Model | What it does | Result |
+|---|---|---|
+| X10 (D68, F27) | Gradient-boosted runtime quantiles in place of per-user tables | Narrower intervals (4.74 h vs 5.44 h), coverage 0.840 vs 0.866 |
+| X11 (D77, F34) | Learned Indian carbon forecaster (linear quantile regression) in place of borrowed British error paths | Validation MAE 26.5 g/kWh vs 99.9 for synthetic (about 4× better); only slightly better than "same slot yesterday" (27.4). Optional; default unchanged |
+
+### Proofs and documentation
+
+- `docs/EVIDENCE.md`: every formula with derivation, Lemmas 1–2, Theorem 2 (P1: the screen never changes a decision, under A1–A4), Theorems 4–5 (cost), threats to validity, 15 examiner questions.
+- PRD v0.9.12, decisions D66–D77, findings F25–F34.
+
+### Product: tool and service (D76)
+
+- `flipwise evaluate`: an operator runs every policy on their own sites, jobs and carbon CSVs and gets a recommendation. Example in `examples/byod/` (`decision_flip` 293.9 kg vs `place_once` 301.4 and `fcfs` 346.9).
+- `flipwise advise-serve`: HTTP advisor a scheduler can call for "where and when should this job run".
+
+### Engineering
+
+- Live demo on 5 sites (D69); DT3-K: datacentres as k3s pods, passes on one laptop with k3d (D72, F33).
+- HTTP hardening: JSON-only POST, 1 MiB cap, no cross-origin POST, bounded inputs (D74).
+- Faster profile building, byte-identical outputs, 4–9 % less wall time (D75).
+- 367 tests pass; CI (ruff, pytest, smoke) green on every push.
+
+## Remaining
+
+| # | Work | When | Who | Notes |
+|---|---|---|---|---|
+| 1 | Demo polish: "why this job moved" panel, guided flow | 8–10 Dec | team | Stage C; not built yet |
+| 2 | Rehearse the demo twice, record a backup video | 9–13 Dec | team | Fallback if live or k3s fails |
+| 3 | Fix doc gaps G1, G3–G5 (PRD wording); decide on G2 (clamp a negative paired width; none seen in 400 runs) | 8–9 Dec | anyone | Listed in `docs/EVIDENCE.md` |
+| 4 | Paper (IEEEtran) and EL report | 14 Dec | team | Stage D |
+| 5 | Slides and number check against `docs/` tables | 15 Dec | team | Stage D |
+| 6 | Multi-laptop k3s run | optional | Stavan | One-laptop k3d already passes |
+| 7 | X13 | only if time | — | X12 out of scope |
+| 8 | WP6 second look at test data | only with guide approval | — | Never re-run `--split test` |
+
+Open blockers: B1 (mentor confirms scope), B2 (NESO redistribution terms), B3 (CPU power per core still assumed).
+
+## What to say at the review
+
+- Same carbon as the best baseline, with about half the scheduling work, and a proof (P1) that the screen never changes a decision.
+- Gains show under heavy load and on validation; on test the saving is not significant. This is reported as is.
+- Results were frozen before seeing test data; thresholds were never tuned on test.

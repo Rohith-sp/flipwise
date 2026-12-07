@@ -12,6 +12,7 @@ Current state of the work, for a teammate or a new Claude Code session. Keep it 
 - **Written:** `docs/scaling/` (load and region tables), `docs/win_lose/`, `docs/figures/` (fig1–5, 7, 8; fig6 skipped: it needs `sweep_means.csv`, and the win/lose table covers rho), `paired.csv` in `docs/validation/` and `docs/test_results/` recomputed from the committed `summary.csv` with crossed CIs (old columns reproduced exactly; no runs, test split untouched).
 - **7 Dec: tool, service, speed, X11, evidence merged:** `flipwise evaluate` and `advise-serve` for other operators (D76, `examples/byod/`); faster profiles, byte-identical (D75); X11 learned Indian forecaster, optional, 4× lower MAE than the synthetic forecasts on validation (D77, F34, `docs/x11/`); formulas, proofs and examiner Q&A in `docs/EVIDENCE.md` (gaps G1–G9 listed there).
 - **7 Dec: DT3-K passes on one laptop (k3d, F33):** all checks pass and the live demo runs against the five pods. `k3d` and `kubectl` go in `~/.local/bin`. Multi-laptop run optional.
+- **Phase 3 done vs remaining:** `docs/PHASE3_STATUS.md`.
 - **Left:** demo click-through, slides and report (stage D, 14–15 Dec). Review 16 Dec.
 
 ## 28 Nov 2026: method review and new work (not yet pushed, no tests run locally)
