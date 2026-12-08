@@ -84,6 +84,76 @@ move  iff   Ŝ_current − Ŝ_best  ≥  g_min + θ · w_ab        (g_min = 5 % 
 
 With θ = 0 the screen is exact: decision-flip makes the same decisions as fixed-savings, re-scoring fewer jobs (property P1). Every symbol, with worked examples, is in [docs/PROJECT_EXPLAINER.md §5](docs/PROJECT_EXPLAINER.md#5-every-formula-with-worked-examples); derivations and proofs are in [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
+## Formulas, variables and proofs
+
+A short version of [docs/EVIDENCE.md](docs/EVIDENCE.md) §1–4, which has the full derivations, proofs and worked examples.
+
+### Variables
+
+| Symbol | Meaning | Unit |
+|---|---|---|
+| $k$ | half-hour slot ($\Delta$ = 1,800 s) | – |
+| $r$, $r_d$ | grid region; region of datacentre $d$ | – |
+| $v$ | forecast capture time; visible only if $v \le t$ (now) | s |
+| $A(r,k)$ | true carbon intensity (evaluator only) | gCO₂/kWh |
+| $F(r,k,v)$ | forecast intensity of slot $k$, made at $v$ | gCO₂/kWh |
+| $G(r,f,k)$, $EF_f$ | generation of fuel $f$; CEA emission factor of $f$ | MWh; gCO₂/kWh |
+| $E_g(k,v)$ | real NESO forecast error for GB region $g$ | gCO₂/kWh |
+| $P_j$ | power of job $j$ | kW |
+| $r_{q05}, r_{q50}, r_{q90}, r_{q95}$ | runtime quantiles of the job's user, frozen on early data | s |
+| $D_j$ | deadline | s |
+| $c = (d, s)$ | candidate: datacentre $d$, start slot $s$ (≤ 49 slots × sites) | – |
+| $w_{lo}, w_{mid}, w_{hi}$ | projected queue wait (optimistic, median, pessimistic) | s |
+| $\hat S_c$, $[L_c, U_c]$ | expected CO₂ of candidate $c$ and its uncertainty interval | kgCO₂ |
+| $a$, $b$ | current plan; best feasible alternative | – |
+| $LB_j$ | screen lower bound: CO₂ of the cleanest possible window | kgCO₂ |
+| $g_{\min}$, $\theta$, $w_{ab}$ | minimum gain; noise weight; paired noise width | kgCO₂; –; kgCO₂ |
+| $N$, $p$ | waiting jobs per update; fraction passing the screen | –; – |
+
+### Formulas and why each has its form
+
+| Formula | Why this form |
+|---|---|
+| **Carbon truth** $A(r,k) = \dfrac{\sum_f G(r,f,k)\,EF_f}{\sum_f G(r,f,k)}$ | Intensity is emissions ÷ energy, the standard production-based definition. Factors from CEA v19.0: coal 978, lignite 1,286, gas 478 g/kWh; hydro, nuclear, solar and wind 0. |
+| **Forecast** $F = \max\bigl(0,\ A + \alpha\, s_r\, E_g(k,v)\bigr)$, with $s_r$ = mean Indian ÷ mean GB intensity | No archive of Indian forecasts exists, so real GB error paths are scaled to the Indian level. Additive errors are used because relative errors explode near zero intensity. Random noise is not used: it would jitter between captures and favour re-planners unfairly. |
+| **Emissions** $M_j = \sum_k \mathrm{PUE}\cdot P_j \cdot \dfrac{\tau_{jk}}{3600}\cdot\dfrac{A(r_d,k)}{1000}$ | Energy × intensity, slot by slot, because intensity changes every half hour; $\tau_{jk}$ is the seconds the job runs in slot $k$. The constants only convert kW·s·g/kWh to kg. |
+| **Deadline** $D_j = \text{arrival} + 4\text{ h} + 2\,r_{q90}$ | The trace has no deadlines. Using only the frozen estimate reveals nothing about the true runtime. |
+| **Score** $\hat S_c = K \sum_k \tau_k(s + w_{mid},\ r_{q50})\,F(r_d,k,v)$ | The emissions formula with forecasts and the median runtime and wait: expected CO₂ on what is known now. $[L_c, U_c]$ takes every input at its optimistic or pessimistic end (q05/q95 runtime, lowest/highest wait, e05/e95 forecast error). |
+| **Feasible** iff $s + w_{hi} + r_{q90} \le D_j$ | Deadline first, then carbon: there is no weighted carbon/latency score whose weights could be tuned to favour one policy. The same conservative check applies to every policy. |
+| **Gate** $g_{\min} = 0.05\,\hat S_a$ | A relative gate does not depend on the power scale, which multiplies every candidate's score equally. |
+| **Screen** $LB_j = \min_{d}\,K_d \min_{x \le D_j - r_{q90}} C(r_d, x, r_{q50})$; skip if $\hat S_a - LB_j < g_{\min}$ | The CO₂ of the cleanest window at any eligible site, ignoring queues. It costs one prefix-sum lookup per slot boundary, with no queue projection. |
+| **Width** $w_{ab} = \tfrac12[(U'_a-L'_a)+(U'_b-L'_b)] + \tfrac12\lvert\Delta(r_{q95})-\Delta(r_{q05})\rvert$ | Paired: a longer run costs more at both sites, so runtime enters only through the difference $\Delta = \hat S_a - \hat S_b$. The unpaired width was uninformative 98.7 % of the time. |
+| **Move** iff $\hat S_a - \hat S_b \ge g_{\min} + \theta\, w_{ab}$ and $> 0$ | Move only when the gain beats both the minimum gain and the noise. θ falls back to 0 if $w_{ab} > 2\hat S_a$, because such a width carries no information. |
+
+### What is proved, and why it holds
+
+| Claim | Why it holds | Checked by |
+|---|---|---|
+| **Lemma 1.** $LB_j \le \hat S_c$ for every feasible candidate | Every feasible start lies in the window the bound searches: $s \ge$ now and $w_{mid} \ge 0$, and the deadline check with $w_{mid} \le w_{hi}$ gives start $\le D_j - r_{q90}$. A minimum over a larger set can only be lower. | Randomised test, brute-force test, and a runtime assertion on every full re-score |
+| **Lemma 2.** A screened-out job cannot pass the gate | $\hat S_a - \hat S_c \le \hat S_a - LB_j < g_{\min} \le g_{\min} + \theta w_{ac}$ | Follows from Lemma 1 |
+| **Theorem 2 (P1).** At θ = 0, decision-flip and fixed-savings make identical decisions | Induction over events: shared code keeps the states equal, and a skipped job would have been kept anyway (Lemma 2). Needs equal gate parameters and updates at least one cooldown apart. | Identical `jobs.csv` and `events.log` on 12 of 12 validation weeks, with 62 % fewer re-scores |
+| **Corollary 3.** At θ > 0 the screen changes no decision | Same argument, with the width term $\ge 0$ (now clamped, D78) | Screen on vs off: same kgCO₂ and misses, 2.5× fewer re-scores |
+| **Theorem 4.** Cost per update: $O(N C S)$ for fixed-savings and $O(NRS_X) + p\cdot O(NCS)$ for decision-flip | The full re-score runs only for the fraction $p$ that passes the screen. The worst case ($p = 1$) is unchanged. | $p$ = 0.44 on test; measured 54 % fewer re-scores, 42 % less CPU |
+| **Theorem 5.** Byte-identical logs for a fixed config and seed | Totally ordered event heap, fixed tie orders, seeded randomness only, no wall clock in decisions | Rerun tests; in-process = HTTP = Docker = k3s |
+| **Proposition 6.** No look-ahead | Policies receive a view without true runtimes, true carbon or future forecasts | Leakage tests: changing hidden data changes no decision |
+| **Proposition 7.** Confidence intervals are honest for unseen weeks | A crossed bootstrap resamples trace weeks and carbon weeks separately, so the variance of both is kept; Holm controls false positives across policies | Crossed intervals are 1.4–2× wider than naive ones |
+
+"Proved" means a pen-and-paper argument from the code's definitions, plus a test that would fail if the code broke an assumption. P1 does not claim every carbon-saving move is made: moves below the gate are rejected by design.
+
+### Why the parameters have these values
+
+| Parameter | Value | Reason |
+|---|---|---|
+| Slot | 30 min | NESO forecasts are half-hourly |
+| GPU power | V100 0.30, P100 0.25, T4 0.07 kW | NVIDIA datasheets; results reported as a measured-to-nameplate range |
+| $g_{rel}$ | 5 % | Validation sweep 1/5/10/20 %: lowest CO₂, 27 % fewer re-scores than 1 % |
+| θ | 0.1 | Validation sweep 0–0.5: lowest CO₂, 41 % fewer moves than θ = 0 |
+| $w_{\max}$ | 2 | Sweep 2/3/5: widening did not help |
+| Cooldown | 30 min | Equals the update interval, which P1 needs |
+| Load ρ, deadline slack, `max_moves` | 0.7, 4 h + 2·q90, 3 | Swept; decision-flip ties or wins in every cell, so these are harmless defaults, not tuned optima |
+
+All thresholds were frozen on validation weeks before the single test run.
+
 ## Architecture
 
 ![Flipwise architecture](docs/figures/architecture.png)
