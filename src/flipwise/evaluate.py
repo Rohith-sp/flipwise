@@ -24,6 +24,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+from flipwise.analysis import analyse
 from flipwise.byod import Sites, build_scenario
 from flipwise.errors import ConfigError
 from flipwise.experiment import ALL_POLICIES
@@ -246,7 +247,7 @@ def evaluate(
     forecast_path: Path | None = None,
     policies: list[str] | None = None,
 ) -> dict:
-    """Build, run, rank, write. Returns `{recommended, table, out}`."""
+    """Build, run, rank, write, analyse. Returns `{recommended, table, out, analysis}`."""
     scenario, sites = build_scenario(sites_path, jobs_path, carbon_path, forecast_path)
     policies = list(ALL_POLICIES) if policies is None else policies
     out.mkdir(parents=True, exist_ok=True)
@@ -259,4 +260,5 @@ def evaluate(
     (out / "inputs.json").write_text(
         json.dumps(scenario.build_report, indent=2, sort_keys=True, default=str) + "\n"
     )
-    return {"recommended": recommended, "table": table, "out": out}
+    notes = analyse(out, table, recommended, [s.name for s in sites.sites], carbon_path)
+    return {"recommended": recommended, "table": table, "out": out, "analysis": notes}

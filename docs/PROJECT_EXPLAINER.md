@@ -1379,6 +1379,8 @@ The deck is `ppt-stuff/phase2/Flipwise_Phase2_Presentation.pptx` (18 slides, out
 
 ### 12.3 Built: `evaluate` and `advise-serve` (PRD §13.7, D76)
 
+- **Interactive wizard (D79).** `uv run flipwise wizard` asks for the job history (any CSV log; the user names the columns), the carbon source (own CSV, built-in Indian grids, or the GB Carbon Intensity API), the datacentres (one by one) and the policies, then runs `evaluate` and explains the result, including `analysis.md`: lead or tie, day-by-day wins, where the jobs ran, gCO2/kWh used against the grid average, and the wait and miss cost.
+
 - **Tool.** `uv run flipwise evaluate --sites S.yaml --jobs J.csv --carbon C.csv --out DIR` (same on Linux and PowerShell). Sites: name, grid region, GPUs, CPU cores, memory, optional PUE. Jobs: id, arrival, request, actual runtime; deadlines and runtime quantiles are derived if absent. Carbon: one intensity per region per 30-minute slot. Forecasts come from `--forecast`, or are derived from the carbon with seeded noise that grows with lead time (15% of the region's mean at 24 h ahead by default).
 - **What comes out.** One run folder per policy, `ranking.csv` and `report.md`. Rule: among real policies (not `pig`) whose miss rate is at most `place_once`'s plus 1 percentage point, the lowest kgCO2 wins; near-equal totals go to fewer full re-scores, then fewer moves.
 - **Example.** `examples/byod/` (synthetic: 3 sites, 300 jobs, one week; made by `scripts/make_byod_example.py`). With the frozen thresholds it recommends decision_flip: 293.9 kgCO2 against 301.4 for place_once and 346.9 for fcfs, with 844 full re-scores against 1,344 for fixed_savings.

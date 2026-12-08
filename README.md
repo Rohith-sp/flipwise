@@ -142,7 +142,7 @@ Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.12). Tested on L
 
 ```bash
 uv sync                      # install
-uv run pytest -q             # 368 tests, no data needed
+uv run pytest -q             # 375 tests, no data needed
 uv run flipwise smoke        # toy scenario, all policies, checked against hand-computed answers
 ```
 
@@ -169,14 +169,23 @@ Every page compares decision-flip with one policy picked in the sidebar (default
 
 ### Use Flipwise on your own datacentres
 
-Bring a sites YAML, a jobs CSV and a carbon CSV (schema in [PRD §13.7](docs/prd.md)); Flipwise runs every policy on them and recommends one. The synthetic example runs in seconds from a clean clone (same commands on Linux and PowerShell):
+**Interactive (recommended):** `uv run flipwise wizard` asks four questions and does the rest (same on Linux and PowerShell):
+
+1. **Your job history:** any CSV log (Slurm `sacct`, Kubernetes, your own). You point at the submit time, runtime (or end time), GPU, CPU and memory columns; date-times, time zones, `HH:MM:SS`/`D-HH:MM:SS` durations and MB/GB are converted.
+2. **Grid carbon intensity:** your own CSV, the **built-in Indian grids** (real 2023-24 data for the Northern, Western, Southern and Eastern grids, matched to your dates by whole weeks so weekdays and seasons line up), or **Great Britain** fetched from the free National Grid ESO Carbon Intensity API.
+3. **Your datacentres:** how many, and for each its grid region, GPUs, CPU cores, memory and PUE (or an existing sites YAML).
+4. **Policies** to compare (default: all).
+
+It runs every policy on the same inputs, recommends one, and explains the result: the lead over the runner-up (or a tie), how many days it wins, where each policy put the work, how clean the power it used was against the grid average, and what it cost in waiting and missed deadlines (`analysis.md`). It also prints the matching `flipwise evaluate` command for repeat runs. Option 3 writes template files to fill in.
+
+**Non-interactive:** bring a sites YAML, a jobs CSV and a carbon CSV (schema in [PRD §13.7](docs/prd.md)); Flipwise runs every policy on them and recommends one. The synthetic example runs in seconds from a clean clone:
 
 ```bash
 uv run flipwise evaluate --sites examples/byod/sites.yaml --jobs examples/byod/jobs.csv --carbon examples/byod/carbon.csv --out results/byod
 uv run flipwise advise-serve --port 8090        # HTTP advisor: GET /health, POST /advise
 ```
 
-`results/byod/report.md` holds the ranking (kgCO2, deadline miss rate, full re-scores, moves) and the rule behind the recommendation. An external scheduler posts its sites, current forecast and pending jobs to `/advise` (example body: `examples/byod/advise_request.json`, Python helper `flipwise.advisor.AdvisorClient`) and gets keep, move or place per job with the numbers behind it.
+`results/byod/report.md` holds the ranking (kgCO2, deadline miss rate, full re-scores, moves) and the rule behind the recommendation; `analysis.md` the plain-language analysis. An external scheduler posts its sites, current forecast and pending jobs to `/advise` (example body: `examples/byod/advise_request.json`, Python helper `flipwise.advisor.AdvisorClient`) and gets keep, move or place per job with the numbers behind it.
 
 ### Experiments
 
@@ -204,6 +213,8 @@ Raw and processed data are never committed. `bash scripts/download_data.sh` (or 
 | Grid-India NLDC daily reports, Mar 2023 – Feb 2024 | Regional generation by fuel | [grid-india.in](https://grid-india.in/) | Government of India publication |
 | Grid-India NLDC SCADA, all-India generation by fuel | Within-day shape of each fuel | [doi:10.17632/y58jknpgs8.2](https://data.mendeley.com/datasets/y58jknpgs8/2) | CC BY 4.0 |
 | CEA CO₂ Baseline Database v19.0 | Emission factor per fuel | [cea.nic.in](https://cea.nic.in/) | Government of India publication |
+| Derived Indian carbon intensity (bundled, `src/flipwise/data/india_carbon_2023.csv.gz`) | Built-in carbon for the wizard | Grid-India × CEA, built by this project (PRD §6.2.1) | Cite Grid-India, the SCADA dataset (CC BY 4.0) and CEA |
+| National Grid ESO Carbon Intensity API | Optional GB carbon for the wizard (fetched on request) | [carbonintensity.org.uk](https://carbonintensity.org.uk/) | CC BY 4.0 |
 | NESO forecast archive, Mar 2023 – Feb 2024 | Real forecast-error paths | [nmpowell/carbon-intensity-forecast-tracking](https://github.com/nmpowell/carbon-intensity-forecast-tracking) | MIT (archive); NESO terms under review |
 
 ## Methodology and guarantees
@@ -228,7 +239,7 @@ src/flipwise/      simulator, planner, policies, energy, carbon, ingest, experim
                    datacentre service (dcservice.py), live demo (live.py) and dashboard (web/)
 configs/           base experiment config, frozen policy thresholds, sweep grids
 scripts/           data download, local cluster, Docker checks, ablation and re-run drivers
-tests/             368 tests, including the hand-computed toy scenario (tests/fixtures/toy)
+tests/             375 tests, including the hand-computed toy scenario (tests/fixtures/toy)
 docs/              specification, project explainer, decisions, results (validation, test, power bracket)
 Dockerfile, docker-compose.yml   one image: three datacentre services, coordinator, live demo
 ```

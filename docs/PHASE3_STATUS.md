@@ -30,11 +30,12 @@ Formulas, proofs and examiner questions: `docs/EVIDENCE.md`. Current state: `doc
 ### Proofs and documentation
 
 - `docs/EVIDENCE.md`: every formula with derivation, Lemmas 1–2, Theorem 2 (P1: the screen never changes a decision, under A1–A4), Theorems 4–5 (cost), threats to validity, 15 examiner questions.
-- PRD v0.9.14, decisions D66–D78, findings F25–F40.
+- PRD v0.9.14, decisions D66–D79, findings F25–F40.
 
 ### Product: tool and service (D76)
 
 - `flipwise evaluate`: an operator runs every policy on their own sites, jobs and carbon CSVs and gets a recommendation. Example in `examples/byod/` (`decision_flip` 293.9 kg vs `place_once` 301.4 and `fcfs` 346.9).
+- `flipwise wizard` (D79): interactive version for any operator: their job log in any CSV layout, carbon from their own file, built-in Indian grids or the GB API, datacentres asked one by one; results with a plain-language analysis (`analysis.md`).
 - `flipwise advise-serve`: HTTP advisor a scheduler can call for "where and when should this job run".
 
 ### Engineering
@@ -42,7 +43,7 @@ Formulas, proofs and examiner questions: `docs/EVIDENCE.md`. Current state: `doc
 - Live demo on 5 sites (D69); DT3-K: datacentres as k3s pods, passes on one laptop with k3d (D72, F33). On real data, five sites with ML: byte-identical to in-process (F40; 49 s vs 138 s).
 - HTTP hardening: JSON-only POST, 1 MiB cap, no cross-origin POST, bounded inputs (D74).
 - Faster profile building, byte-identical outputs, 4–9 % less wall time (D75).
-- 368 tests pass; CI (ruff, pytest, smoke) green on every push.
+- 375 tests pass; CI (ruff, pytest, smoke) green on every push.
 
 ## Remaining
 

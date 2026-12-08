@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document status | Implementation-ready draft. Supersedes v0.8.7 (5 Nov 2026), v0.8.6 (5 Nov 2026), v0.8.5 (4 Nov 2026), v0.8.4 (4 Nov 2026), v0.8.3 (4 Nov 2026), v0.8.2 (4 Nov 2026), v0.8.1 (4 Nov 2026), v0.8 (2 Nov 2026), v0.7 (29 Oct 2026), v0.6, v0.5.1 and v0.5 (29 Oct 2026), v0.4 (28 Oct 2026), v0.3 (24 Oct 2026), v0.2 (24 Oct 2026) and v0.1 (23 Oct 2026). Changes are listed in the changelog below. |
-| Version | 0.9.14 |
+| Version | 0.9.15 |
 | Revised | 28 November 2026 |
 | Project name | **Flipwise** (Python package and CLI `flipwise`) [Decision]: it re-evaluates decision flips wisely. Renamed from FlipSim on 25 Oct 2026. Availability of the name on GitHub and PyPI is [Open], not yet checked. |
 | Project context | RV College of Engineering, Experiential Learning, V Semester, AY 2026–27; SDG 9 |
@@ -17,6 +17,7 @@
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.9.15 | 8 Dec 2026 | `flipwise wizard` (13.7, D79): interactive evaluate with job-log import, bundled Indian carbon, GB API fetch and `analysis.md`; R-WIZ-1..6. |
 | 0.9.14 | 8 Dec 2026 | `w_ab`'s carbon term clamped at 0 (10.5, D78, EVIDENCE G2); no decision in any validation run changes. |
 | 0.9.13 | 8 Dec 2026 | Wording fixes from the proof review (EVIDENCE G1, G3–G5), no logic change: P1's cooldown condition stated as "updates at least `cooldown_s` apart" (10.9); `x_max` under `feasibility: point`, the bound's window not capped by `H_defer`, and `LB_ROUNDING_GUARD` (10.4). |
 | 0.9.12 | 7 Dec 2026 | Faster profile building (D75; no output change, byte-identical). Other operators (13.7, D76): `flipwise evaluate` on an operator's own sites, jobs and carbon, and the `advise-serve` HTTP advisor (R-EVAL-1..5, R-ADV-1..5). X11 learned Indian carbon forecasts (6.2.5, D77, F34) as an optional `scenario.forecast_model: x11`; the default stays the synthetic vintages, so earlier results are unchanged. |
@@ -1128,6 +1129,14 @@ Region ids are 1.. in sorted region-name order; sites keep file order as `dc_id`
 | R-ADV-3 | No actual runtime is accepted and `pig` is refused (§8.7) | `test_no_runtime_actual_r_adv_3` |
 | R-ADV-4 | Invalid requests give 400 naming the field | `test_validation_r_adv_4` |
 | R-ADV-5 | HTTP round trip equals the in-process answer; non-JSON POST 415, no CORS header | `test_http_round_trip_r_adv_5` |
+| R-WIZ-1 | `flipwise wizard` gives exactly `evaluate`'s ranking, report and analysis for the same files | `test_example_matches_evaluate_r_wiz_1` |
+| R-WIZ-2 | A job log in another layout (named columns, local date-times, `HH:MM:SS` or `D-HH:MM:SS`, MB) becomes the jobs CSV; unreadable and duplicate rows are dropped and counted | `test_job_log_import_r_wiz_2` |
+| R-WIZ-3 | The bundled Indian series moves by whole weeks to cover the jobs (same weekday and IST time; same season when possible), values unchanged | `test_bundled_india_shift_r_wiz_3` |
+| R-WIZ-4 | GB intensity is fetched in 14-day requests (national `actual`, else `forecast`; regional `forecast`), gaps ≤ 2 slots filled, larger gaps refused; tested offline | `test_gb_fetch_offline_r_wiz_4` |
+| R-WIZ-5 | Invalid answers are asked again; `q`, Ctrl-C or end of input stop with exit 1 and no traceback | `test_prompts_reask_and_cancel_r_wiz_5` |
+| R-WIZ-6 | Templates equal the example files; `analysis.md` (lead or tie, day-by-day wins, placement, intensity vs grid, wait and misses) is a function of the inputs | `test_templates_and_analysis_r_wiz_6` |
+
+**Wizard and carbon sources [v0.9.15, D79].** `flipwise wizard` is an interactive front end to `evaluate`: job history (any CSV log, columns named by the operator, `jobs_import`), carbon (own CSV; bundled Indian grids `india-north/west/south/east`, the §6.2.1 truth for 13 Mar 2023 – 8 Feb 2024 shifted by whole weeks, preferring 364-day years so the season matches; or the GB Carbon Intensity API, `carbon_sources`), datacentres (asked one by one or a sites YAML), policies. It writes `jobs.csv`, `carbon.csv` and `sites.yaml` into the output folder, so every wizard run can be repeated with the printed `evaluate` command. `evaluate` also writes `analysis.md` (`analysis`); a gap under 0.5 % of the runner-up's total is called a practical tie. Network access happens only for the GB option and only after the user confirms. No new dependency (stdlib `urllib`).
 
 ---
 

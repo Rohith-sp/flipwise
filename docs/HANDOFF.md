@@ -2,7 +2,7 @@
 
 Current state of the work, for a teammate or a new Claude Code session. Keep it short and overwrite it as things change; history belongs in `decisions.md`.
 
-**Last updated:** 8 Dec 2026 · **PRD version: 0.9.14** · Review on **16 Dec 2026**
+**Last updated:** 8 Dec 2026 · **PRD version: 0.9.15** · Review on **16 Dec 2026**
 
 ## Where we are
 
@@ -11,10 +11,10 @@ Current state of the work, for a teammate or a new Claude Code session. Keep it 
 - **Review claim and what not to claim:** `docs/PHASE3_STATUS.md`.
 - **ML:** X10 learned runtimes (D68), X11 learned Indian forecasts (D77). Both optional; the defaults are unchanged.
 - **Proofs:** `docs/EVIDENCE.md`. Gaps G1–G5 closed (PRD 0.9.13–0.9.14; G2 clamp, D78).
-- **Product:** `flipwise evaluate` and `advise-serve` for other operators (D76).
+- **Product:** `flipwise wizard` (interactive, D79), `flipwise evaluate` and `advise-serve` for other operators (D76).
 - **Deployment:** DT1 and DT2 done. DT3-K: datacentres as k3s pods, passes on one laptop with k3d (F33) and is byte-identical on real data with five sites and ML (F40). Multi-laptop run optional.
 - **Demo:** `uv run flipwise live --config configs/regions5.yaml` on :8100. 8 pages, one main chart each (D69), "why this job moved" card, one Guided tour button.
-- 368 tests pass; CI (ruff, pytest, smoke) runs on every push.
+- 375 tests pass; CI (ruff, pytest, smoke) runs on every push.
 
 ## Left before the review
 

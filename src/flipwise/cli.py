@@ -251,8 +251,17 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
     cols = ["rank", "policy", "kg_co2", "miss_rate", "stage2_calls", "moves"]
     print(r["table"][cols].to_string(index=False))
     print(f"recommended: {r['recommended']}")
-    print(f"wrote {args.out / 'report.md'} and {args.out / 'ranking.csv'}")
+    for line in r["analysis"]:
+        print(line)
+    names = ", ".join(str(args.out / n) for n in ("report.md", "analysis.md", "ranking.csv"))
+    print(f"wrote {names}")
     return 0
+
+
+def _cmd_wizard(args: argparse.Namespace) -> int:
+    from flipwise.wizard import run
+
+    return run()
 
 
 def _cmd_advise_serve(args: argparse.Namespace) -> int:
@@ -407,6 +416,10 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--policies", default="all", help="comma-separated, or all")
     ev.add_argument("--out", type=Path, required=True, help="output folder")
     ev.set_defaults(func=_cmd_evaluate)
+
+    wz = sub.add_parser("wizard", help="interactive: answer questions about your sites, jobs and "
+                        "carbon, get the best policy for them (§13.7)")  # fmt: skip
+    wz.set_defaults(func=_cmd_wizard)
 
     adv = sub.add_parser("advise-serve", help="HTTP advisor for an external scheduler (§13.7)")
     adv.add_argument("--host", default="127.0.0.1")
