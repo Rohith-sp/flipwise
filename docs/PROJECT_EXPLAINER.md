@@ -1084,11 +1084,24 @@ Coverage against a nominal 90 %: carbon intervals 88.8, 88.7, 88.5 and 86.7 % by
 - Energy is concentrated: the top 1 % of jobs use about 56 % of the energy (F4, F15). Where those few long jobs land decides a single week's total, so single-replicate totals are noisy and only multi-replicate comparisons are trusted.
 - Completion was equal across policies on every replicate.
 
-### 9.8 Still to run (validation data only)
+### 9.8 Phase 3 results: five sites, with and without ML (validation data, 7–8 Dec)
 
-- **Ablations** (PRD §14.6): A0 full `decision_flip`; A1 θ = 0 (= P1); A2 no screen (decisions must equal A0; cost approaches `fixed_savings`); A3 no wait uncertainty; A4 carbon uncertainty only; A5 point deadline rule; A6 a cost for leaving a queue (κ_queue > 0).
-- **Sensitivity sweeps** (PRD §14.4): load ρ 0.4 and 0.9; deadline slack; switching costs; α 0.5 and 2; interval scaling; the Eastern grid; energy multipliers; missing-GPU policy; time phase shift.
-- Started on 12 Nov and interrupted; resume with `bash scripts/run_ablations.sh`. Some (σ spread scaling, the ER region set, interval scaling, energy multipliers, α) need new code first.
+Five sites (Delhi NCR, Mumbai, Chennai, Kolkata, Hyderabad), measured power. Light load = 10 % of trace jobs (about 7,000 per run, 12 replicates); heavy load = 50 % (about 34,900 per run, 4 replicates). Full tables: `docs/regions5/README.md`; findings F35–F40.
+
+| Load | ML | `decision_flip` vs `fcfs` | vs `place_once` | Full re-scores vs `fixed_savings` |
+|---|---|---|---|---|
+| light | none (A) | −43 kg | −25 kg, tie | 18,753 vs 40,237 |
+| light | X10 + X11 (B) | −88 kg | **−91 kg (−2.7 %), 9 of 12; lowest of all 7 policies** | 7,720 vs 41,862 |
+| heavy | none (C) | **−1,452 kg (−7.3 %)**, 4 of 4 | +48 kg, tie | 91,393 vs 202,399 |
+| heavy | X10 only (E) | −290 kg (−1.5 %) | +102 kg, tie | 91,615 vs 221,131 |
+| heavy | X11 only (F) | **−1,640 kg (−8.3 %)**, 4 of 4 | +52 kg, tie | 44,690 vs 164,106 |
+| heavy | X10 + X11 (D) | −738 kg (−3.7 %) | −174 kg, tie; lowest of all 5 | 33,357 vs 195,210 |
+
+- **What it shows:** `decision_flip` cuts carbon 1.5–8.3 % against first-come-first-served under heavy load, and matches the best carbon-aware schedulers (every gap to `place_once`, `periodic` or `fixed_savings` is within noise), with 2–6× fewer full re-scores and 3–8× fewer moves. Misses stay within 1 pp of `place_once`.
+- **ML:** X11 (learned Indian carbon forecasts) lowers carbon for every carbon-aware policy at heavy load (−188 to −413 kg); X10 (learned runtimes) raises it (+684 to +1,125 kg) (F39). The X11-only setting was chosen after seeing validation results, so its gain is optimistic.
+- **Not claimed:** that `decision_flip` beats the other carbon-aware schedulers on carbon. On the test split (three sites) the gap to `place_once` was −55 kg, not significant.
+- **Deployment:** the same five-site ML run through five k3d pods is byte-identical to in-process (F40).
+- Ablations, sweeps, load and region scaling (F29–F32) are done: `docs/win_lose/`, `docs/scaling/`.
 
 ---
 
@@ -1399,7 +1412,7 @@ The deck is `ppt-stuff/phase2/Flipwise_Phase2_Presentation.pptx` (18 slides, out
 
 ### 13.3 Phase 3 plan
 
-**Status (5 Dec 2026):** items 1, 2, 3 (X10 only) and the analysis in 6 are done: load and region scaling (F30, F31), sensitivity sweeps and ablations with the win/lose table (F29, F32), X10 (D68, F27). X11 and X12 are out of scope; item 5 (AWS) was dropped (D66) and replaced by DT3-K on k3s (D72); item 4 stays open (B3). Current state: `docs/HANDOFF.md`.
+**Status (8 Dec 2026):** items 1, 2, 3 (X10 and X11) and the analysis in 6 are done, with five-site runs with and without ML (§9.8, F35–F40): load and region scaling (F30, F31), sensitivity sweeps and ablations with the win/lose table (F29, F32), X10 (D68, F27). X12 is out of scope; item 5 (AWS) was dropped (D66) and replaced by DT3-K on k3s (D72); item 4 stays open (B3). Current state: `docs/HANDOFF.md`.
 
 1. **Scale the tests up.** The full trace (about 730,000 jobs) or larger sampling, more weeks, tighter CIs; show how the savings grow with the number of jobs. New claims need data not yet used for tuning.
 2. **Ablations and sensitivity sweeps** on validation data (§9.8): which part of decision-flip does what, and where re-planning matters (load, slack, forecast quality, spread, the Eastern grid).
@@ -1430,6 +1443,7 @@ Why the rules stay rule-based: the value of the trigger is that it is provable (
 | 12 Nov | v0.9–v0.9.3 | Test set run once (F21); cited power bracket (D58) and re-measurement with identical decisions (F25); live demo mode (D60); Phase 3 ML plan (D61); per-datacentre dashboards and one-command launch (D62) |
 | 24–28 Nov | v0.9.4–v0.9.9 | Phase 2 review answers (D63); Phase 3 scope fixed (D66); X10 learned runtimes (D68), 5-site regions (D67), 5-site demo (D69); crossed bootstrap and Holm p-values (D70); DT3-K on k3s (D72) |
 | 2–5 Dec | v0.9.10 | All 15 long-run parts done; scaling judged by operation-count growth (D73); findings F29–F32; win/lose table, scaling tables, fig7 and fig8 |
+| 7–8 Dec | v0.9.11–v0.9.14 | Faster profiles (D75); evaluate tool and advisor service (D76); X11 learned Indian forecaster (D77); proofs pack (EVIDENCE.md) and gaps G1–G5 closed (D78); five-site runs A–F with and without ML (F35–F39); k3d on real data byte-identical (F40); demo why-card and one guided tour |
 
 From here on, decisions and findings are recorded in `docs/decisions.md` and the current state in `docs/HANDOFF.md`.
 

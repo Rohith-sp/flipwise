@@ -12,8 +12,9 @@ Experiential Learning project, V semester, RV College of Engineering (Team ATLAS
 
 - **Half the re-planning work, same carbon.** On 16 held-out test weeks, decision-flip made **54 % fewer full re-evaluations** and **60 % fewer job moves** than re-checking every waiting job at every forecast, with no measurable difference in emissions.
 - **Provably safe shortcut.** With its noise margin set to zero, decision-flip makes exactly the same decisions as the full re-check. Verified on all 12 validation weeks, with 62 % fewer checks.
+- **Up to 8 % less carbon than first-come-first-served at five sites.** Under heavy load (about 34,900 jobs per run, validation data), decision-flip cuts emissions 7.3 % against `fcfs` without ML and 8.3 % with learned Indian carbon forecasts, lower in every replicate, while matching the best carbon-aware schedulers at 2–6× less re-planning work.
 - **Real Indian conditions.** Jobs from Alibaba's GPU cluster trace; grid carbon for Delhi NCR, Mumbai and Chennai from Grid-India generation data and official CEA emission factors; forecasts built from real forecast-error histories.
-- **A distributed setup with identical results.** The three datacentres run in-process, as local services or as Docker containers, with byte-identical outputs in every mode.
+- **A distributed setup with identical results.** The datacentres run in-process, as local services, as Docker containers or as Kubernetes (k3s) pods, with byte-identical outputs in every mode, including a five-site run with ML on real data.
 - **A live demo.** A dashboard runs the policies side by side in real time, lets you submit a job and shows every decision made about it.
 
 ## Architecture
@@ -121,6 +122,18 @@ Test set: 16 replicates (4 trace weeks × 4 carbon weeks, Sep 2023 – Jan 2024)
 
 Phase 3 (validation data, 5 Dec 2026): every policy's work grows linearly with the number of waiting jobs, and `decision_flip` does about half the work of `fixed_savings` and `periodic`; going from 3 to 5 sites costs at most linear extra work; the screen changes no decision and cuts full re-scores 2.5×; across all sensitivity sweeps `decision_flip` is never worse than `place_once` on carbon. See [docs/scaling/](docs/scaling/README.md), [docs/win_lose/](docs/win_lose/win_lose.md), [docs/figures/](docs/figures/README.md).
 
+Phase 3, five sites with and without ML (validation data, 7–8 Dec 2026; [docs/regions5/](docs/regions5/README.md)):
+
+| Load | ML | decision_flip vs fcfs | vs place_once | Full re-scores, decision_flip vs fixed_savings |
+|---|---|---|---|---|
+| light (≈7,000 jobs) | none | −43 kg | −25 kg (tie) | 18,753 vs 40,237 |
+| light | learned runtimes + forecasts | −88 kg | −91 kg (−2.7 %), lowest of all policies | 7,720 vs 41,862 |
+| heavy (≈34,900 jobs) | none | **−1,452 kg (−7.3 %)** | +48 kg (tie) | 91,393 vs 202,399 |
+| heavy | learned forecasts only | **−1,640 kg (−8.3 %)** | +52 kg (tie) | 44,690 vs 164,106 |
+| heavy | learned runtimes + forecasts | −738 kg (−3.7 %) | −174 kg (tie), lowest of all policies | 33,357 vs 195,210 |
+
+Learned carbon forecasts (X11) lower every carbon-aware policy's emissions under heavy load; learned runtimes (X10) raise them. Gaps between decision-flip and the other carbon-aware policies are within noise; the gain is in work, not carbon.
+
 Details: [docs/test_results/](docs/test_results/README.md), [docs/power_bracket/](docs/power_bracket/README.md), [docs/validation/](docs/validation/README.md).
 
 ## Quick start
@@ -203,7 +216,7 @@ Raw and processed data are never committed. `bash scripts/download_data.sh` (or 
 
 ## Limitations
 
-- Forecast errors are real but British (NESO); no archive of Indian carbon forecasts exists.
+- Forecast errors are real but British (NESO), since no archive of Indian carbon forecasts exists; the optional learned Indian forecaster (X11) replaces them and lowers carbon, but was chosen on validation data.
 - Deadlines are not recorded in the trace; each job gets one at arrival from a fixed rule (4 h + 2 × its 90th-percentile runtime estimate).
 - CPU power per core (10 W) and idle GPU draw are assumptions, hence the kgCO₂ range.
 - Jobs are sampled at 10 % per week to fit a laptop; running jobs are never migrated.
@@ -227,14 +240,15 @@ Dockerfile, docker-compose.yml   one image: three datacentre services, coordinat
 | [docs/PROJECT_EXPLAINER.md](docs/PROJECT_EXPLAINER.md) | The one plain-language explainer: problem, architecture, data flow, every formula with worked examples, the toy traced minute by minute, policies, every command (Linux and PowerShell), results, the live demo and website, the Phase 2 slides, limitations and Phase 3 |
 | [docs/prd.md](docs/prd.md) | The specification: formulas, requirements, data rules |
 | [docs/PHASE3_STATUS.md](docs/PHASE3_STATUS.md) | Phase 3: what is done (results, ML, proofs, tool and service) and what remains before the 16 Dec review |
+| [docs/regions5/README.md](docs/regions5/README.md) | Final five-site results with and without ML (runs A–F) |
 | [docs/EVIDENCE.md](docs/EVIDENCE.md) | Why decision-flip works: every formula with its derivation, proofs (P1, cost, determinism, information boundary, statistics), parameter justification, evidence and gaps, for the Phase 3 review |
 | [docs/decisions.md](docs/decisions.md) | Every design decision and finding, with reasons |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | Current development state and next steps |
 
 ## Roadmap
 
-- **EL Phase 2 (current):** simulator, seven policies, validation and test results, distributed deployment (local services and Docker), live demo.
-- **EL Phase 3 (research, review on 16 Dec 2026):** see [PRD §18.2](docs/prd.md) "Scope and schedule" ([D66](docs/decisions.md)): sensitivity sweeps and ablations (when does re-planning pay), a proof of P1 with a complexity, load-scaling and (if data allows) region-scaling study, Holm-corrected statistics, learned runtime quantiles (X10), a polished demo, and an IEEE paper, slides and report. A learned move gate (X13) and a second look at the test weeks only if time and the guide allow. Everything runs locally; AWS is dropped. For the demo, the datacentres can run on several team laptops under k3s (DT3-K, [deploy/k3s/README.md](deploy/k3s/README.md), D72).
+- **EL Phase 2 (done):** simulator, seven policies, validation and test results, distributed deployment (local services and Docker), live demo.
+- **EL Phase 3 (research, review on 16 Dec 2026; experiments, ML, proofs and demo done, paper and slides left, [docs/PHASE3_STATUS.md](docs/PHASE3_STATUS.md)):** see [PRD §18.2](docs/prd.md) "Scope and schedule" ([D66](docs/decisions.md)): sensitivity sweeps and ablations (when does re-planning pay), a proof of P1 with a complexity, load-scaling and (if data allows) region-scaling study, Holm-corrected statistics, learned runtime quantiles (X10), a polished demo, and an IEEE paper, slides and report. A learned move gate (X13) and a second look at the test weeks only if time and the guide allow. Everything runs locally; AWS is dropped. For the demo, the datacentres can run on several team laptops under k3s (DT3-K, [deploy/k3s/README.md](deploy/k3s/README.md), D72).
 
 ## Acknowledgements
 

@@ -24,13 +24,13 @@ Formulas, proofs and examiner questions: `docs/EVIDENCE.md`. Current state: `doc
 
 | Model | What it does | Result |
 |---|---|---|
-| X10 (D68, F27) | Gradient-boosted runtime quantiles in place of per-user tables | Narrower intervals (4.74 h vs 5.44 h), coverage 0.840 vs 0.866 |
-| X11 (D77, F34) | Learned Indian carbon forecaster (linear quantile regression) in place of borrowed British error paths | Validation MAE 26.5 g/kWh vs 99.9 for synthetic (about 4× better); only slightly better than "same slot yesterday" (27.4). Optional; default unchanged |
+| X10 (D68, F27) | Gradient-boosted runtime quantiles in place of per-user tables | Narrower intervals (4.74 h vs 5.44 h), coverage 0.840 vs 0.866. In the scheduler, raises carbon at heavy load by 684–1,125 kg (F39) |
+| X11 (D77, F34) | Learned Indian carbon forecaster (linear quantile regression) in place of borrowed British error paths | Validation MAE 26.5 g/kWh vs 99.9 for synthetic (about 4× better); only slightly better than "same slot yesterday" (27.4). In the scheduler, lowers carbon for every carbon-aware policy at heavy load by 188–413 kg (F39). Optional; default unchanged |
 
 ### Proofs and documentation
 
 - `docs/EVIDENCE.md`: every formula with derivation, Lemmas 1–2, Theorem 2 (P1: the screen never changes a decision, under A1–A4), Theorems 4–5 (cost), threats to validity, 15 examiner questions.
-- PRD v0.9.12, decisions D66–D77, findings F25–F34.
+- PRD v0.9.14, decisions D66–D78, findings F25–F40.
 
 ### Product: tool and service (D76)
 
