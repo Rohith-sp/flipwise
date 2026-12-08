@@ -11,6 +11,7 @@ import * as scale from "./scale.js";
 import * as results from "./results.js";
 import * as architecture from "./architecture.js";
 import * as tour from "./tour.js";
+import * as guide from "./guide.js";
 import { disposeCharts, esc, shortRegion, timeOnly, MAIN, colourOf, sitesOf } from "./util.js";
 
 const PAGES = { overview, h2h, scheduler, datacentres, jobs, scale, results, architecture };
@@ -102,6 +103,7 @@ async function control(body) {
 
 function wireHeader() {
   $("btn-tour").addEventListener("click", () => tour.open());
+  $("btn-guide").addEventListener("click", () => guide.open());
   $("speed-seg").innerHTML = SPEEDS.map(([v, l]) => `<button type="button" data-speed="${v}">${l}</button>`).join("");
   $("speed-seg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) control({ speed: +b.dataset.speed }); });
   $("btn-play").addEventListener("click", () => control({ paused: !(state.clock && state.clock.paused) }));

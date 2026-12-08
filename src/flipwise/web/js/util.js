@@ -196,15 +196,29 @@ export function whyCard(d, policy) {
   const row = (l, v) => `<div class="why-row"><span class="why-l">${l}</span><span>${v}</span></div>`;
   return `<div class="why-head">${badge(d.kind)}<b>${esc(d.job_id)}</b><span class="fw-muted small">${esc(policy || "")} &middot; ${esc(timeOnly(d.time))} IST</span></div>
     <p class="why-line">${esc(whyHeadline(d))}</p>
-    ${row("Old plan", d.from ? esc(shortRegion(d.from)) : "none yet")}
+    ${row("Old plan", d.from ? esc(shortRegion(d.from)) + (d.from_slot ? ` from ${esc(timeOnly(d.from_slot))} IST` : "") : "none yet")}
     ${row("New plan", d.to ? siteSlot(d) : "unchanged")}
     ${row(tip("S_a", "Current plan (S_a)"), d.S_a_kg == null ? "--" : `${num(d.S_a_kg, 3)} kg CO2`)}
     ${row(tip("S_b", "Best alternative (S_b)"), d.S_b_kg == null ? "--" : `${num(d.S_b_kg, 3)} kg CO2`)}
     ${row("Saving", saves == null ? "--" : `${num(saves, 3)} kg CO2`)}
     ${row(tip("gate", "Gate") + " " + tip("g_min", "(g_min)"), d.g_min_kg == null ? "--" : `${num(d.g_min_kg, 3)} kg`)}
-    ${row(tip("theta", "theta") + " &times; " + tip("w_ab", "w_ab"), d.w_ab_kg == null ? "--" : `${num(d.theta, 2)} &times; ${num(d.w_ab_kg, 3)} = ${num(d.theta * d.w_ab_kg, 3)} kg`)}
+    ${row(tip("theta", "theta") + " &times; interval width " + tip("w_ab", "w_ab"), d.w_ab_kg == null ? "--" : `${num(d.theta, 2)} &times; ${num(d.w_ab_kg, 3)} = ${num(d.theta * d.w_ab_kg, 3)} kg`)}
     ${row("Needed to move", need == null ? "--" : `${num(need, 3)} kg`)}
-    ${row("Reason code", `<code>${esc(d.reason || d.kind)}</code>`)}`;
+    ${row("Cheap screen", screenText(d))}
+    ${row("Decided by", esc(policy || "--"))}
+    ${row("Reason code", `<code>${esc(d.reason || d.kind)}</code>`)}
+    ${d.kind === "MOVE" ? "" : `<p class="why-line fw-muted small">${esc(notMovedWhy(d))}</p>`}`;
+}
+
+// Screen row: SCREEN_FAIL means the cheap bound ruled out a move; MOVE and KEEP mean it passed.
+const screenText = (d) => d.kind === "SCREEN_FAIL" ? "Stopped: no move could clear the bar"
+  : d.kind === "MOVE" || d.kind === "KEEP" ? "Passed: job was fully re-scored" : "Not applicable";
+// Plain reason a job was not moved, shown under the numbers.
+export function notMovedWhy(d) {
+  const saves = d.S_a_kg != null && d.S_b_kg != null ? d.S_a_kg - d.S_b_kg : null, need = needed(d);
+  if (d.kind === "SCREEN_FAIL") return "Not moved: the cheap screen found no gain worth a re-score, so the job kept its plan.";
+  if (d.kind === "KEEP") return `Not moved: the best alternative saves ${saves == null ? "--" : num(saves, 3)} kg, below the ${need == null ? "--" : num(need, 3)} kg needed.`;
+  return `Not moved (${String(d.kind).replace("_", " ").toLowerCase()}).`;
 }
 
 // ---- calm-layout helpers -----------------------------------------------------------------------
