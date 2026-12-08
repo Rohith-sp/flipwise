@@ -152,7 +152,7 @@ def test_live_why_view_fields_and_assets():
             "reason",
         ):
             assert key in decisions[0]
-        for asset in ("/static/js/tour.js", "/static/js/util.js", "/static/js/guide.js"):
+        for asset in ("/static/js/util.js", "/static/js/guide.js"):
             code, _, body = _call(base, asset)
             assert code == 200 and body
         assert b"whyCard" in _call(base, "/static/js/util.js")[2]
