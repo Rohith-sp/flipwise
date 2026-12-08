@@ -182,7 +182,7 @@ flowchart TB
   style SCHED fill:#F5F8FF,stroke:#1D4ED8,stroke-width:2px
 ```
 
-The coordinator owns the simulated clock; datacentre services never read the wall clock, so the transport (in-process or HTTP) never changes a result. The research setup uses three sites (Delhi NCR, Mumbai, Chennai; at most 3 × 49 = 147 options per job); the five-site setup adds Kolkata and Hyderabad. Hyderabad shares the Southern grid with Chennai. Earlier three-site figures (slide and detailed versions): [docs/figures/architecture_ppt.png](docs/figures/architecture_ppt.png), [docs/figures/architecture.png](docs/figures/architecture.png).
+The coordinator owns the simulated clock; datacentre services never read the wall clock, so the transport (in-process or HTTP) never changes a result. The research setup uses three sites (Delhi NCR, Mumbai, Chennai; at most 3 × 49 = 147 options per job); the five-site setup adds Kolkata and Hyderabad. Hyderabad shares the Southern grid with Chennai. Figures (slide and detailed versions): [docs/figures/architecture_ppt.png](docs/figures/architecture_ppt.png), [docs/figures/architecture.png](docs/figures/architecture.png).
 
 ## Installation
 

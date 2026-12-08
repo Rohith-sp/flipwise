@@ -10,7 +10,7 @@
 
   <!-- Header -->
   <text x="48" y="64" font-size="32" font-weight="700" fill="#0F172A">Flipwise · system architecture</text>
-  <text x="48" y="96" font-size="17" fill="#475569">Offline, deterministic simulation of carbon-aware scheduling across three Indian datacentres, with the datacentres as separate services</text>
+  <text x="48" y="96" font-size="17" fill="#475569">Offline, deterministic simulation of carbon-aware scheduling across three or five Indian datacentres, with the datacentres as separate services</text>
 
   <!-- Column labels -->
   <g font-size="13" font-weight="700" fill="#64748B" letter-spacing="1.2">
@@ -67,7 +67,7 @@
   <g font-size="14" fill="#475569">
     <text x="408" y="586">7-day job slice · 10 % sample</text>
     <text x="408" y="608">deadline = arrival + 4 h + 2·q90</text>
-    <text x="408" y="630">3 datacentres sized for 70 % load</text>
+    <text x="408" y="630">3 or 5 datacentres sized for 70 % load</text>
     <text x="408" y="652">15 days of carbon and forecasts</text>
   </g>
   <path d="M548 506 V524" stroke="#94A3B8" stroke-width="2" marker-end="url(#a)"/>
@@ -107,7 +107,7 @@
     <text x="868" y="476" text-anchor="middle" font-size="12" fill="#166534">no → skip (≈70 %)</text>
     <rect x="970" y="392" width="156" height="98" rx="10" fill="#FFF7ED" stroke="#FDBA74"/>
     <text x="1048" y="414" text-anchor="middle" font-size="14" font-weight="700" fill="#7C2D12">2 · Full re-score</text>
-    <text x="1048" y="436" text-anchor="middle" font-size="12.5" fill="#9A3412">≤147 options, queues,</text>
+    <text x="1048" y="436" text-anchor="middle" font-size="12.5" fill="#9A3412">≤ 49 slots × sites, queues,</text>
     <text x="1048" y="454" text-anchor="middle" font-size="12.5" fill="#9A3412">deadline check</text>
     <text x="1048" y="476" text-anchor="middle" font-size="12" fill="#9A3412" font-family="Consolas, monospace">best Ŝb</text>
     <rect x="1150" y="392" width="156" height="98" rx="10" fill="#EFF6FF" stroke="#93C5FD"/>
@@ -140,34 +140,38 @@
   <!-- ===== Datacentres ===== -->
   <rect x="1388" y="162" width="364" height="508" rx="16" fill="#FFFFFF" stroke="#CBD5E1" filter="url(#sh)"/>
   <g font-size="12" font-weight="600">
-    <rect x="1408" y="178" width="96" height="26" rx="13" fill="#F1F5F9"/><text x="1456" y="196" text-anchor="middle" fill="#334155">in-process</text>
-    <rect x="1512" y="178" width="110" height="26" rx="13" fill="#F1F5F9"/><text x="1567" y="196" text-anchor="middle" fill="#334155">local services</text>
-    <rect x="1630" y="178" width="102" height="26" rx="13" fill="#DBEAFE"/><text x="1681" y="196" text-anchor="middle" fill="#1E3A8A">Docker</text>
+    <rect x="1408" y="178" width="78" height="26" rx="13" fill="#F1F5F9"/><text x="1447" y="196" text-anchor="middle" fill="#334155">in-process</text>
+    <rect x="1492" y="178" width="96" height="26" rx="13" fill="#F1F5F9"/><text x="1540" y="196" text-anchor="middle" fill="#334155">local services</text>
+    <rect x="1594" y="178" width="66" height="26" rx="13" fill="#DBEAFE"/><text x="1627" y="196" text-anchor="middle" fill="#1E3A8A">Docker</text>
+    <rect x="1666" y="178" width="66" height="26" rx="13" fill="#DBEAFE"/><text x="1699" y="196" text-anchor="middle" fill="#1E3A8A">k3s</text>
   </g>
   <!-- DC cards -->
   <g>
-    <rect x="1408" y="220" width="324" height="104" rx="10" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2"/>
-    <text x="1426" y="246" font-size="16" font-weight="700" fill="#1E3A8A">Delhi NCR · Northern grid</text>
-    <text x="1426" y="268" font-size="12.5" fill="#475569">capacity · FIFO queue · running jobs</text>
-    <rect x="1426" y="282" width="288" height="10" rx="5" fill="#E2E8F0"/><rect x="1426" y="282" width="190" height="10" rx="5" fill="#1E3A8A"/>
-    <text x="1426" y="312" font-size="12" fill="#64748B">dc-delhi :8101</text>
-
-    <rect x="1408" y="334" width="324" height="104" rx="10" fill="#FFFFFF" stroke="#C2410C" stroke-width="2"/>
-    <text x="1426" y="360" font-size="16" font-weight="700" fill="#9A3412">Mumbai · Western grid</text>
-    <text x="1426" y="382" font-size="12.5" fill="#475569">capacity · FIFO queue · running jobs</text>
-    <rect x="1426" y="396" width="288" height="10" rx="5" fill="#E2E8F0"/><rect x="1426" y="396" width="70" height="10" rx="5" fill="#C2410C"/>
-    <text x="1426" y="426" font-size="12" fill="#64748B">dc-mumbai :8101</text>
-
-    <rect x="1408" y="448" width="324" height="104" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="2"/>
-    <text x="1426" y="474" font-size="16" font-weight="700" fill="#115E59">Chennai · Southern grid</text>
-    <text x="1426" y="496" font-size="12.5" fill="#475569">capacity · FIFO queue · running jobs</text>
-    <rect x="1426" y="510" width="288" height="10" rx="5" fill="#E2E8F0"/><rect x="1426" y="510" width="160" height="10" rx="5" fill="#0F766E"/>
-    <text x="1426" y="540" font-size="12" fill="#64748B">dc-chennai :8101</text>
+    <rect x="1408" y="216" width="324" height="60" rx="10" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2"/>
+    <text x="1426" y="239" font-size="15" font-weight="700" fill="#1E3A8A">Delhi NCR · NR grid</text>
+    <text x="1714" y="239" font-size="12" fill="#64748B" text-anchor="end">dc-delhi :8101</text>
+    <rect x="1426" y="252" width="288" height="9" rx="4.5" fill="#E2E8F0"/><rect x="1426" y="252" width="190" height="9" rx="4.5" fill="#1E3A8A"/>
+    <rect x="1408" y="284" width="324" height="60" rx="10" fill="#FFFFFF" stroke="#C2410C" stroke-width="2"/>
+    <text x="1426" y="307" font-size="15" font-weight="700" fill="#9A3412">Mumbai · WR grid</text>
+    <text x="1714" y="307" font-size="12" fill="#64748B" text-anchor="end">dc-mumbai :8102</text>
+    <rect x="1426" y="320" width="288" height="9" rx="4.5" fill="#E2E8F0"/><rect x="1426" y="320" width="70" height="9" rx="4.5" fill="#C2410C"/>
+    <rect x="1408" y="352" width="324" height="60" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="2"/>
+    <text x="1426" y="375" font-size="15" font-weight="700" fill="#115E59">Chennai · SR grid</text>
+    <text x="1714" y="375" font-size="12" fill="#64748B" text-anchor="end">dc-chennai :8103</text>
+    <rect x="1426" y="388" width="288" height="9" rx="4.5" fill="#E2E8F0"/><rect x="1426" y="388" width="160" height="9" rx="4.5" fill="#0F766E"/>
+    <rect x="1408" y="420" width="324" height="60" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2"/>
+    <text x="1426" y="443" font-size="15" font-weight="700" fill="#5B21B6">Kolkata · ER grid</text>
+    <text x="1714" y="443" font-size="12" fill="#64748B" text-anchor="end">dc-kolkata :8104</text>
+    <rect x="1426" y="456" width="288" height="9" rx="4.5" fill="#E2E8F0"/><rect x="1426" y="456" width="120" height="9" rx="4.5" fill="#7C3AED"/>
+    <rect x="1408" y="488" width="324" height="60" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="2"/>
+    <text x="1426" y="511" font-size="15" font-weight="700" fill="#115E59">Hyderabad · SR grid</text>
+    <text x="1714" y="511" font-size="12" fill="#64748B" text-anchor="end">dc-hyderabad :8105</text>
+    <rect x="1426" y="524" width="288" height="9" rx="4.5" fill="#E2E8F0"/><rect x="1426" y="524" width="100" height="9" rx="4.5" fill="#0F766E"/>
   </g>
   <text x="1408" y="582" font-size="13" font-weight="700" fill="#334155">HTTP / JSON API</text>
   <text x="1408" y="604" font-size="12.5" fill="#475569" font-family="Consolas, monospace">/enqueue /remove /dispatch</text>
   <text x="1408" y="624" font-size="12.5" fill="#475569" font-family="Consolas, monospace">/complete /state /health</text>
-  <text x="1408" y="650" font-size="12" fill="#64748B">no clock of their own · running jobs never move</text>
+  <text x="1408" y="650" font-size="12" fill="#64748B">no clock of their own · research setup uses the first three</text>
 
   <!-- coordinator <-> DC -->
   <g stroke="#1D4ED8" stroke-width="2.5" fill="none">
@@ -202,11 +206,11 @@
     <text x="388" y="872">thresholds frozen on validation</text>
     <text x="388" y="896">test set run once</text>
   </g>
-  <text x="708" y="772" font-size="17" font-weight="700" fill="#78350F">Result (16 test weeks)</text>
-  <text x="708" y="812" font-size="26" font-weight="700" fill="#0F172A">−54 % full re-scores</text>
-  <text x="708" y="848" font-size="26" font-weight="700" fill="#0F172A">−60 % job moves</text>
-  <text x="708" y="880" font-size="14" fill="#57534E">vs re-checking everything, same carbon;</text>
-  <text x="708" y="902" font-size="14" fill="#57534E">θ = 0: identical decisions, −62 % checks</text>
+  <text x="708" y="772" font-size="17" font-weight="700" fill="#78350F">Results</text>
+  <text x="708" y="812" font-size="24" font-weight="700" fill="#0F172A">up to −8.3 % CO₂ vs FCFS</text>
+  <text x="708" y="848" font-size="24" font-weight="700" fill="#0F172A">2–6× fewer re-scores</text>
+  <text x="708" y="880" font-size="14" fill="#57534E">same carbon as the best re-planners (ties);</text>
+  <text x="708" y="902" font-size="14" fill="#57534E">θ = 0: identical decisions (P1, proved)</text>
   <g stroke="#94A3B8" stroke-width="2" marker-end="url(#a)"><path d="M348 840 H362"/><path d="M668 840 H682"/></g>
   <path d="M900 670 V700 H330 V734" stroke="#94A3B8" stroke-width="2" fill="none" marker-end="url(#a)"/>
 
@@ -222,7 +226,7 @@
     <g font-weight="400" fill="#475569" font-family="Consolas, monospace" font-size="12.5"><text x="1306" y="838">/status /history</text><text x="1306" y="860">/jobs /activity</text><text x="1306" y="882">/lanes /control</text><text x="1306" y="904">/stream (SSE)</text></g>
     <rect x="1512" y="790" width="220" height="132" rx="10" fill="#FFFFFF" stroke="#BBF7D0"/>
     <text x="1528" y="814" fill="#14532D">Dashboard pages</text>
-    <g font-weight="400" fill="#475569"><text x="1528" y="838">Overview · Head-to-head</text><text x="1528" y="860">Job tracker · Scheduler</text><text x="1528" y="882">Datacentres · Comparison</text><text x="1528" y="904">Scale · Results · Arch.</text></g>
+    <g font-weight="400" fill="#475569"><text x="1528" y="838">Overview · Head-to-head</text><text x="1528" y="860">Job tracker · Scheduler</text><text x="1528" y="882">Datacentres · Guided tour</text><text x="1528" y="904">Scale · Results · Arch.</text></g>
   </g>
   <g stroke="#15803D" stroke-width="2" marker-end="url(#ag)"><path d="M1268 856 H1284"/><path d="M1490 856 H1506"/></g>
   <path d="M1300 670 V734" stroke="#15803D" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ag)"/>
@@ -232,7 +236,7 @@
   <rect x="48" y="980" width="1704" height="152" rx="14" fill="#FFFFFF" stroke="#E2E8F0"/>
   <text x="72" y="1014" font-size="15" font-weight="700" fill="#0F172A">Guarantees built into the design</text>
   <g font-size="14" fill="#334155">
-    <circle cx="78" cy="1045" r="4" fill="#1D4ED8"/><text x="92" y="1050">Deterministic: same config and seed give byte-identical logs, in-process, as local services and in Docker</text>
+    <circle cx="78" cy="1045" r="4" fill="#1D4ED8"/><text x="92" y="1050">Deterministic: same config and seed give byte-identical logs, in-process, as local services, in Docker and as k3s pods</text>
     <circle cx="78" cy="1073" r="4" fill="#1D4ED8"/><text x="92" y="1078">Fair: every policy shares one scenario, planner, feasibility check and dispatcher; only the trigger differs</text>
     <circle cx="78" cy="1101" r="4" fill="#1D4ED8"/><text x="92" y="1106">Honest: no policy sees the future; train, validation and test periods never overlap; the test set is run once</text>
     <circle cx="968" cy="1045" r="4" fill="#15803D"/><text x="982" y="1050">Data: Alibaba GPU trace · Grid-India + CEA · NESO forecast errors</text>
