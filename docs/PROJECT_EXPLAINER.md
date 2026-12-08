@@ -1596,12 +1596,12 @@ Updates come every 30 min: 720 updates over 15 days.
 | `place_once` | O(C·S) per job | Once, at arrival |
 | `periodic`, `fixed_savings` | O(N·C·S) | Every update |
 | `pred_error` | O(N·S) trigger check + q·O(N·C·S) | Every update |
-| `decision_flip` | O(N·R·S) screen (no wait profiles; prefix sums) + p·O(N·C·S) | Every update |
+| `decision_flip` | O(N·R·S_X) screen (no wait profiles; prefix sums) + p·O(N·C·S) | Every update |
 | `pig` | O(C·S) per job, with true data | Once; oracle reference only |
 
 Honest note: in the worst case (p = 1) every re-planner costs O(N·C·S) per update. `decision_flip` lowers the expected cost by filter-then-verify; it does not lower the worst case.
 
-Expected cost per update, written out (Phase 3 WP2, for the paper). Let `c_cand` be the cost of scoring one candidate (O(S) with prefix sums, plus a wait-profile lookup) and `c_LB` the cost of one screen bound (O(R·S_X), where S_X is the number of slot boundaries in the job's feasible start window X_j; no wait profiles):
+Expected cost per update, written out (Phase 3 WP2, for the paper). Let `c_cand` be the cost of scoring one candidate (O(S) with prefix sums, plus a wait-profile lookup) and `c_LB` the cost of one screen bound (O(R·S_X), where S_X is the number of slot boundaries in the job's feasible start window X_j; X_j runs to the deadline, not to H_defer; no wait profiles):
 
 - `fixed_savings`, `periodic`: T(N) = N·(c_inc + C·c_cand)
 - `decision_flip`: T(N) = N·(c_inc + c_LB) + p·N·C·c_cand

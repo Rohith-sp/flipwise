@@ -2,7 +2,7 @@
 
 Current state of the work, for a teammate or a new Claude Code session. Keep it short and overwrite it as things change; history belongs in `decisions.md`.
 
-**Last updated:** 8 Dec 2026 · **PRD version: 0.9.12**
+**Last updated:** 8 Dec 2026 · **PRD version: 0.9.13**
 
 ## 5 Dec 2026: all long runs done, results frozen (D73)
 

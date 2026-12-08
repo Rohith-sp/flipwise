@@ -2,7 +2,7 @@
 
 Every design decision, grouped by the phase it was made in. For how the project got here as a story, see `PROJECT_EXPLAINER.md` §14; for where work stands today, see `HANDOFF.md`.
 
-**PRD version: 0.9.12**
+**PRD version: 0.9.13**
 
 ## Rules
 

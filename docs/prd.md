@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document status | Implementation-ready draft. Supersedes v0.8.7 (5 Nov 2026), v0.8.6 (5 Nov 2026), v0.8.5 (4 Nov 2026), v0.8.4 (4 Nov 2026), v0.8.3 (4 Nov 2026), v0.8.2 (4 Nov 2026), v0.8.1 (4 Nov 2026), v0.8 (2 Nov 2026), v0.7 (29 Oct 2026), v0.6, v0.5.1 and v0.5 (29 Oct 2026), v0.4 (28 Oct 2026), v0.3 (24 Oct 2026), v0.2 (24 Oct 2026) and v0.1 (23 Oct 2026). Changes are listed in the changelog below. |
-| Version | 0.9.12 |
+| Version | 0.9.13 |
 | Revised | 28 November 2026 |
 | Project name | **Flipwise** (Python package and CLI `flipwise`) [Decision]: it re-evaluates decision flips wisely. Renamed from FlipSim on 25 Oct 2026. Availability of the name on GitHub and PyPI is [Open], not yet checked. |
 | Project context | RV College of Engineering, Experiential Learning, V Semester, AY 2026–27; SDG 9 |
@@ -17,6 +17,7 @@
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.9.13 | 8 Dec 2026 | Wording fixes from the proof review (EVIDENCE G1, G3–G5), no logic change: P1's cooldown condition stated as "updates at least `cooldown_s` apart" (10.9); `x_max` under `feasibility: point`, the bound's window not capped by `H_defer`, and `LB_ROUNDING_GUARD` (10.4). |
 | 0.9.12 | 7 Dec 2026 | Faster profile building (D75; no output change, byte-identical). Other operators (13.7, D76): `flipwise evaluate` on an operator's own sites, jobs and carbon, and the `advise-serve` HTTP advisor (R-EVAL-1..5, R-ADV-1..5). X11 learned Indian carbon forecasts (6.2.5, D77, F34) as an optional `scenario.forecast_model: x11`; the default stays the synthetic vintages, so earlier results are unchanged. |
 | 0.9.11 | 7 Dec 2026 | Service input hardening (13.5, D74): request bodies must be `Content-Type: application/json` (else 415) and at most 1 MiB (else 413) on the datacentre service and the live server; the live server no longer allows cross-origin POST; a submitted live job must have finite numbers, times of at most 30 days, and a session holds at most 1,000 such jobs. No simulation change. |
 | 0.9.10 | 5 Dec 2026 | Scaling (14.1, 18.2 WP3, D73): on the guide's instruction, policies are compared by how their deterministic operation counts grow with load and with the number of sites (log-log slope, O(n)), not by CPU seconds, which depend on the machine; CPU time is no longer reported as a result, so the scaling runs no longer need `--jobs 1`. Region scaling (3 vs 5 sites) is reported the same way (fig8). |
@@ -602,13 +603,13 @@ For pending job `j` with incumbent `a` at time `t`:
 
 Lower bound on the point score of every **feasible** alternative [v0.8]. Every feasible candidate `(d, s)` has its point-estimate start `x = s + w_mid` in the window
 
-`X_j = [slot0, x_max]`, with `x_max = deadline_j − r_q90`
+`X_j = [slot0, x_max]`, with `x_max = deadline_j − r_q90` (`deadline_j − r_q50` under `feasibility: point`, ablation A5, where the Deadline check uses `r_q50`)
 
 because `w_mid ≥ 0` and the Deadline check (9.5) requires `s + w_hi + r_q90 ≤ deadline_j` with `w_mid ≤ w_hi`. So, taking queues as empty,
 
 `LB_j = min over eligible d of  K_j,d × min over x ∈ X_j of C(r_d, x, r_q50)`
 
-and `LB_j = +∞` if `x_max < slot0` (no feasible alternative can exist). `C(r, x, ρ)` is piecewise linear in `x`, so its minimum lies where `x` or `x + ρ` is on a slot boundary, or at an end of `X_j`. Evaluating those points costs O(slots in `X_j`) per region, with no wait profiles, against up to 147 wait-profile evaluations in Stage 2.
+and `LB_j = +∞` if `x_max < slot0` (no feasible alternative can exist). `C(r, x, ρ)` is piecewise linear in `x`, so its minimum lies where `x` or `x + ρ` is on a slot boundary, or at an end of `X_j`. Evaluating those points costs O(slots in `X_j`) per region, with no wait profiles, against up to 147 wait-profile evaluations in Stage 2. `X_j` runs to `x_max`, not to `slot0 + H_defer`, so this is O(slots to the deadline), not O(49); the looser window keeps the bound valid. The code multiplies `LB_j` by `LB_ROUNDING_GUARD = 1 − 10⁻¹²`, which only lowers the bound and stops floating-point rounding from turning a tie into a false screen pass.
 
 Why it is valid: every feasible candidate's `Ŝ_c` equals `K_j,d × C(r_d, x, r_q50)` for some `x ∈ X_j`, so it cannot be below the minimum over `X_j`. Waits only move `x` within `X_j`. Unit test R-TRIG-1 checks `LB_j ≤ min over feasible c of Ŝ_c` on randomised inputs, and runs also assert it on every Stage-2 call in debug mode.
 
@@ -696,7 +697,7 @@ on CARBON_UPDATE(v) at time t:
 
 ### 10.9 Properties to verify (and what would falsify the design)
 
-- **P1 (screen soundness):** for θ = 0, decision-flip and fixed-savings with identical `g_*` parameters produce identical placement logs on every scenario when `cooldown_s` equals the update interval (the default); only `stage2_calls` and planner time differ. With longer cooldowns the two can diverge because their `last_rescore_s` histories differ. A mismatch means the bound or implementation is wrong (R-TRIG-2).
+- **P1 (screen soundness):** for θ = 0, decision-flip and fixed-savings with identical `g_*` parameters produce identical placement logs on every scenario when consecutive carbon updates are at least `cooldown_s` apart (EVIDENCE A3). The default `cooldown_s` is the 1,800 s slot, and every capture gap in the data is a multiple of 1,800 s, so this holds by default; a dataset with captures under 30 min apart would break P1 at the default cooldown; only `stage2_calls` and planner time differ. With longer cooldowns the two can diverge because their `last_rescore_s` histories differ. A mismatch means the bound or implementation is wrong (R-TRIG-2).
 - **P2 (screen usefulness):** report `screen_pass_rate = stage2_calls / screened_jobs`. If it exceeds about 0.9 on the base scenario, the bound is too loose to matter and H1 fails.
 - **P3 (noise margin):** any difference between decision-flip (θ > 0) and fixed-savings is attributable to θ. Expect fewer moves; emissions may go either way. Higher emissions with no churn gain is a negative result to report.
 
