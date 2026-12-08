@@ -14,27 +14,6 @@ Experiential Learning project, V semester, RV College of Engineering (Team ATLAS
 
 ---
 
-## Contents
-
-1. [Overview](#overview)
-2. [Results](#results)
-3. [How decision-flip works](#how-decision-flip-works)
-4. [Architecture](#architecture)
-5. [Installation](#installation)
-6. [Quick start](#quick-start)
-7. [Evaluate your own datacentres](#evaluate-your-own-datacentres)
-8. [Live demo](#live-demo)
-9. [Reproducing the experiments](#reproducing-the-experiments)
-10. [Deployment modes](#deployment-modes)
-11. [Command reference](#command-reference)
-12. [Data](#data)
-13. [Methodology and guarantees](#methodology-and-guarantees)
-14. [Limitations](#limitations)
-15. [Repository layout](#repository-layout)
-16. [Development](#development)
-17. [Documentation](#documentation)
-18. [Acknowledgements](#acknowledgements)
-
 ## Overview
 
 A carbon-aware scheduler places each job where and when the grid forecast is cleanest. Forecasts are revised every 30 minutes, so earlier plans go stale. Re-checking every waiting job at every revision is expensive (up to 49 start slots × each site per job, 147 with three sites, each with a queue projection) and moving jobs disturbs the queue; never re-checking misses real savings.
@@ -107,82 +86,9 @@ With θ = 0 the screen is exact: decision-flip makes the same decisions as fixed
 
 ## Architecture
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#FFFFFF", "primaryTextColor": "#0F172A", "primaryBorderColor": "#CBD5E1", "lineColor": "#64748B", "clusterBkg": "#F8FAFC", "clusterBorder": "#CBD5E1", "edgeLabelBackground": "#FFFFFF", "fontSize": "15px"}, "flowchart": {"curve": "basis", "nodeSpacing": 30, "rankSpacing": 50, "padding": 14, "htmlLabels": true}}}%%
-flowchart TB
-  subgraph DATA["INPUT DATA"]
-    direction LR
-    T["<b>Alibaba GPU trace v2020</b><br/>732k jobs, runtimes, measured GPU use"]:::src
-    G["<b>Indian grid, 2023</b><br/>Grid-India generation × CEA factors"]:::src
-    N["<b>NESO forecast archive</b><br/>real forecast-error paths"]:::src
-    T ~~~ G ~~~ N
-  end
+![Flipwise architecture](docs/figures/architecture.png)
 
-  subgraph PIPE["DATA PIPELINE"]
-    direction LR
-    P1["<b>Carbon truth</b><br/>A(r,k) = Σ G·EF / Σ G"]:::pipe
-    P2["<b>Forecasts</b><br/>F = max(0, A + α·s_r·E)"]:::pipe
-    P3["<b>Frozen estimates</b><br/>runtime q05–q95, error e05/e95"]:::pipe
-    ML["<b>Optional learned inputs</b><br/>X10 runtime quantiles · X11 Indian forecaster"]:::ml
-    P4["<b>Scenario</b><br/>one week, deadlines, 3 or 5 sites at ρ = 0.7"]:::pipe
-    P1 --> P2 --> P4
-    P3 --> P4
-    ML -.-> P4
-  end
-
-  subgraph SCHED["SCHEDULER · COORDINATOR · owns the simulated clock"]
-    direction LR
-    EV["<b>Event simulator</b><br/>arrival · forecast every 30 min · release · finish"]:::core
-    S1["<b>1 · Screen</b><br/>Ŝa − LB ≥ g_min ?"]:::df
-    S2["<b>2 · Full re-score</b><br/>planner: ≤ 49 slots × sites, queues, deadline"]:::df
-    S3["<b>3 · Noise-aware gate</b><br/>Ŝa − Ŝb ≥ g_min + θ·w_ab"]:::df
-    EV --> S1
-    S1 -->|may pay off| S2
-    S1 -.->|cannot: skip| EV
-    S2 --> S3
-    S3 -->|MOVE / KEEP| EV
-  end
-
-  subgraph DCS["DATACENTRE SERVICES · processes, Docker or k3s pods"]
-    direction LR
-    D1["<b>Delhi NCR</b><br/>Northern grid · :8101"]:::dc1
-    D2["<b>Mumbai</b><br/>Western grid · :8102"]:::dc2
-    D3["<b>Chennai</b><br/>Southern grid · :8103"]:::dc3
-    D4["<b>Kolkata</b><br/>Eastern grid · :8104"]:::dc4
-    D5["<b>Hyderabad</b><br/>Southern grid · :8105"]:::dc5
-    D1 ~~~ D2 ~~~ D3 ~~~ D4 ~~~ D5
-  end
-
-  subgraph OUT["EVALUATION AND DEMO"]
-    direction LR
-    E1["<b>Evaluator</b><br/>true carbon × real runtime<br/>kgCO₂ range: measured … nameplate"]:::eval
-    E2["<b>Experiments</b><br/>7 policies, bootstrap 95 % CIs<br/>test set run once"]:::eval
-    E3["<b>Live dashboards</b><br/>scheduler :8100<br/>one per site :8101–8105"]:::live
-    E4["<b>Operator tool</b><br/>wizard · evaluate · advise-serve<br/>any operator's jobs, sites, carbon"]:::live
-    E1 --> E2
-    E2 ~~~ E3 ~~~ E4
-  end
-
-  DATA ==> PIPE ==> SCHED
-  SCHED <==>|HTTP / JSON: enqueue · remove · dispatch · complete · state| DCS
-  SCHED ==> OUT
-
-  classDef src fill:#FFFFFF,stroke:#94A3B8,color:#0F172A
-  classDef pipe fill:#F1F5F9,stroke:#CBD5E1,color:#0F172A
-  classDef core fill:#FFFFFF,stroke:#93C5FD,color:#1E3A8A
-  classDef df fill:#EFF4FF,stroke:#1D4ED8,stroke-width:2px,color:#1E3A8A
-  classDef dc1 fill:#FFFFFF,stroke:#1E3A8A,stroke-width:2px,color:#1E3A8A
-  classDef dc2 fill:#FFFFFF,stroke:#C2410C,stroke-width:2px,color:#9A3412
-  classDef dc3 fill:#FFFFFF,stroke:#0F766E,stroke-width:2px,color:#115E59
-  classDef dc4 fill:#FFFFFF,stroke:#7C3AED,stroke-width:2px,color:#5B21B6
-  classDef dc5 fill:#FFFFFF,stroke:#0F766E,stroke-width:2px,color:#115E59
-  classDef ml fill:#FFFBEB,stroke:#D97706,stroke-dasharray:4 3,color:#78350F
-  classDef eval fill:#FFFFFF,stroke:#CBD5E1,color:#0F172A
-  classDef live fill:#F0FDF4,stroke:#15803D,stroke-width:2px,color:#14532D
-  style SCHED fill:#F5F8FF,stroke:#1D4ED8,stroke-width:2px
-```
-
-The coordinator owns the simulated clock; datacentre services never read the wall clock, so the transport (in-process or HTTP) never changes a result. The research setup uses three sites (Delhi NCR, Mumbai, Chennai; at most 3 × 49 = 147 options per job); the five-site setup adds Kolkata and Hyderabad. Hyderabad shares the Southern grid with Chennai. Figures (slide and detailed versions): [docs/figures/architecture_ppt.png](docs/figures/architecture_ppt.png), [docs/figures/architecture.png](docs/figures/architecture.png).
+The coordinator owns the simulated clock; datacentre services never read the wall clock, so the transport (in-process or HTTP) never changes a result. The research setup uses three sites (Delhi NCR, Mumbai, Chennai; at most 3 × 49 = 147 options per job); the five-site setup adds Kolkata and Hyderabad. Hyderabad shares the Southern grid with Chennai. Slide version: [docs/figures/architecture_ppt.png](docs/figures/architecture_ppt.png).
 
 ## Installation
 
@@ -426,7 +332,6 @@ GitHub Actions runs ruff, the full test suite and smoke on every push. Design ch
 | [docs/scaling/](docs/scaling/README.md), [docs/win_lose/](docs/win_lose/win_lose.md), [docs/x11/](docs/x11/README.md) | Scaling study, win/lose table, learned forecaster evaluation |
 | [deploy/k3s/README.md](deploy/k3s/README.md) | Kubernetes deployment on one or several machines |
 | [data/README.md](data/README.md) | Data sources, layout and checksums |
-| [docs/HANDOFF.md](docs/HANDOFF.md) | Current state, review claim and remaining work |
 
 ## Acknowledgements
 
