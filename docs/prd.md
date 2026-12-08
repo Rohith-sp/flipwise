@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Document status | Implementation-ready draft. Supersedes v0.8.7 (5 Nov 2026), v0.8.6 (5 Nov 2026), v0.8.5 (4 Nov 2026), v0.8.4 (4 Nov 2026), v0.8.3 (4 Nov 2026), v0.8.2 (4 Nov 2026), v0.8.1 (4 Nov 2026), v0.8 (2 Nov 2026), v0.7 (29 Oct 2026), v0.6, v0.5.1 and v0.5 (29 Oct 2026), v0.4 (28 Oct 2026), v0.3 (24 Oct 2026), v0.2 (24 Oct 2026) and v0.1 (23 Oct 2026). Changes are listed in the changelog below. |
-| Version | 0.9.13 |
+| Version | 0.9.14 |
 | Revised | 28 November 2026 |
 | Project name | **Flipwise** (Python package and CLI `flipwise`) [Decision]: it re-evaluates decision flips wisely. Renamed from FlipSim on 25 Oct 2026. Availability of the name on GitHub and PyPI is [Open], not yet checked. |
 | Project context | RV College of Engineering, Experiential Learning, V Semester, AY 2026–27; SDG 9 |
@@ -17,6 +17,7 @@
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.9.14 | 8 Dec 2026 | `w_ab`'s carbon term clamped at 0 (10.5, D78, EVIDENCE G2); no decision in any validation run changes. |
 | 0.9.13 | 8 Dec 2026 | Wording fixes from the proof review (EVIDENCE G1, G3–G5), no logic change: P1's cooldown condition stated as "updates at least `cooldown_s` apart" (10.9); `x_max` under `feasibility: point`, the bound's window not capped by `H_defer`, and `LB_ROUNDING_GUARD` (10.4). |
 | 0.9.12 | 7 Dec 2026 | Faster profile building (D75; no output change, byte-identical). Other operators (13.7, D76): `flipwise evaluate` on an operator's own sites, jobs and carbon, and the `advise-serve` HTTP advisor (R-EVAL-1..5, R-ADV-1..5). X11 learned Indian carbon forecasts (6.2.5, D77, F34) as an optional `scenario.forecast_model: x11`; the default stays the synthetic vintages, so earlier results are unchanged. |
 | 0.9.11 | 7 Dec 2026 | Service input hardening (13.5, D74): request bodies must be `Content-Type: application/json` (else 415) and at most 1 MiB (else 413) on the datacentre service and the live server; the live server no longer allows cross-origin POST; a submitted live job must have finite numbers, times of at most 30 days, and a session holds at most 1,000 such jobs. No simulation change. |
@@ -627,7 +628,9 @@ Call the planner: `b = argmin_{c ≠ a, feasible} Ŝ_c` (tie order 9.1).
 
 Noise width of the comparison, paired [v0.8]:
 
-`w_ab = ½[(U'_a − L'_a) + (U'_b − L'_b)] + ½ |Δ(r_q95) − Δ(r_q05)|`
+`w_ab = max(0, ½[(U'_a − L'_a) + (U'_b − L'_b)]) + ½ |Δ(r_q95) − Δ(r_q05)|`
+
+The carbon term is clamped at 0 [v0.9.14, D78]: `U'` and `L'` start at different times (`w_hi`, `w_lo`), so a forecast that falls between those starts can make `U' − L'` negative, which would lower the gate below `g_min` (EVIDENCE G2). Seen 13 times in 1,280 validation decision files, all `KEEP` with or without the clamp.
 
 - `L'_c, U'_c` are the 9.4 interval with runtime held at `r_q50`: `L'_c` uses `w_lo` and `e05`, `U'_c` uses `w_hi` and `e95`. They carry forecast and wait uncertainty, which differ between sites.
 - `Δ(r) = Ŝ_a(r) − Ŝ_b(r)` is the point-score difference with the same runtime `r` for both options. Runtime enters only here.

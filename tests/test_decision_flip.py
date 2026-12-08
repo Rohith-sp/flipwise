@@ -1,5 +1,6 @@
 """Decision-flip: screen, noise width, fallbacks, and P1 (PRD §10, R-TRIG-1 to 6)."""
 
+import dataclasses
 import math
 import random
 
@@ -346,6 +347,27 @@ def test_paired_width_only_counts_runtime_through_the_difference():
     sc = scenario([job("X", q=(600, 3600, 7200, 14400), deadline=60000)], {0: flat, SLOT: flat})
     Simulator(sc, forced(Probe(), {"X": (0, 6 * SLOT)})).run()
     assert seen["w"] == pytest.approx(0.0)
+
+
+def test_paired_width_never_negative():
+    """D78 (EVIDENCE G2): w_ab >= 0 even when U' starts earlier than L' on a rising forecast.
+
+    Swapping w_lo and w_hi makes the "upper" integral start in clean hours and the "lower" one in
+    dirty hours, so the raw carbon term is negative. All runtime quantiles are equal, so the runtime
+    term is 0 and the clamp alone decides the result."""
+    seen = {}
+
+    class Probe(FixedSavings):
+        def replan(self, view, job_, inc):
+            b = planner.evaluate(view, job_, 1, T0 + 6 * SLOT, intervals=True)
+            swap = [dataclasses.replace(c, w_lo=4 * SLOT, w_hi=0) for c in (inc, b)]
+            seen["w"] = planner.paired_width(view, job_, *swap)
+            return iter(())
+
+    f = {1: {0: 100, 8: 1000}, 2: {0: 100, 8: 1000}, 3: 200}
+    sc = scenario([job("X", q=(1800, 1800, 1800, 1800), deadline=60000)], {0: f, SLOT: f})
+    Simulator(sc, forced(Probe(), {"X": (0, 6 * SLOT)})).run()
+    assert seen["w"] == 0.0
 
 
 def test_paired_width_counts_runtime_that_differs_between_options():

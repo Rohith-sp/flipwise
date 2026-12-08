@@ -13,6 +13,8 @@ kgCO2 uses `power_mode: measured`, so the values are not comparable with the nam
 | B, ML (X10 runtimes + X11 forecasts) | `configs/regions5_ml.yaml` | 0.1 | 12 | all 7 | done (F36) |
 | C, heavy load, no ML | `configs/regions5.yaml`, `splits.validation.sampling=0.5` | 0.5 | 4 | 5 | done (F37) |
 | D, heavy load, ML | `configs/regions5_ml.yaml`, `splits.validation.sampling=0.5` | 0.5 | 4 | 5 | done (F38) |
+| E, heavy load, X10 only | `configs/regions5_x10.yaml`, sampling 0.5 | 0.5 | 4 | 5 | done (F39) |
+| F, heavy load, X11 only | `configs/regions5_x11.yaml`, sampling 0.5 | 0.5 | 4 | 5 | done (F39) |
 
 ## A: five sites, no ML (`results/compare_371f21ae0f97`)
 
@@ -86,14 +88,38 @@ kgCO2 uses `power_mode: measured`, so the values are not comparable with the nam
 - Misses: `decision_flip` vs `place_once` −0.03 pp, a tie.
 - Not tuned: same frozen thresholds; validation only. Tables: `D_heavy_ml_means.csv`, `D_heavy_ml_paired.csv`.
 
-## Summary of A–D
+## E and F: which ML part does what under heavy load (`results/compare_eadf0c636612`, `results/compare_91f0dd0923bb`)
+
+Same 4 replicates and 34,922 jobs per run as C and D. E uses X10 runtimes only; F uses X11 forecasts only.
+
+| Policy | No ML (C) | X10 only (E) | X11 only (F) | Both (D) |
+|---|---|---|---|---|
+| decision_flip | 18,407 | 19,532 | **18,219** | 19,084 |
+| place_once | 18,359 | 19,430 | 18,167 | 19,258 |
+| periodic | 18,352 | 19,327 | **18,124** | 19,449 |
+| fixed_savings | 18,594 | 19,278 | 18,181 | 19,138 |
+| fcfs | 19,859 | 19,822 | 19,859 | 19,822 |
+
+- **X10 causes the heavy-load rise seen in D:** alone it adds 684–1,125 kg to every carbon-aware policy.
+- **X11 helps:** alone it lowers every carbon-aware policy by 188–413 kg against no ML. F is the lowest-carbon setting measured at heavy load.
+- F, `decision_flip` vs `fcfs`: **−1,640 kg (−8.3 %)**, lower in 4 of 4. vs `place_once`: +52 kg, replicate CI −151 to +248 (tie). The four carbon-aware policies lie within 95 kg of each other.
+- F, work: `decision_flip` 44,690 full re-scores vs 164,106 (`fixed_savings`) and 169,426 (`periodic`), about 3.7× fewer; 2,113 moves vs 5,810 and 7,647. Misses 4.9 % vs 5.0 %.
+- E, `decision_flip` vs `fcfs`: −290 kg (−1.5 %), 4 of 4; it trails the other carbon-aware policies by 102–254 kg.
+- Why X10 hurts at heavy load is not shown. Hypothesis: its narrower runtime intervals let jobs start later, in dirtier hours.
+- F was picked after seeing validation results, so its gain is optimistic until checked on other data. The test split stays untouched.
+- Tables: `E_heavy_x10_means.csv`, `E_heavy_x10_paired.csv`, `F_heavy_x11_means.csv`, `F_heavy_x11_paired.csv`.
+
+## Summary of A–F
 
 | Load | ML | `decision_flip` rank (of policies run) | vs `place_once` | vs `fcfs` |
 |---|---|---|---|---|
 | light (0.1) | no (A) | 3rd of 7 | −25 kg, tie | −43 kg |
-| light (0.1) | yes (B) | **1st of 7** | −91 kg (−2.7 %), 9/12 | −88 kg |
-| heavy (0.5) | no (C) | 3rd of 5 | +48 kg, tie | **−1,452 kg (−7.3 %)** |
-| heavy (0.5) | yes (D) | **1st of 5** | −174 kg, tie | −738 kg (−3.7 %) |
+| light (0.1) | X10 + X11 (B) | **1st of 7** | −91 kg (−2.7 %), 9/12 | −88 kg |
+| heavy (0.5) | no (C) | 3rd of 5 | +48 kg, tie | −1,452 kg (−7.3 %) |
+| heavy (0.5) | X10 only (E) | 4th of 5 | +102 kg, tie | −290 kg (−1.5 %) |
+| heavy (0.5) | X11 only (F) | 4th of 5 (all within 95 kg) | +52 kg, tie | **−1,640 kg (−8.3 %)** |
+| heavy (0.5) | X10 + X11 (D) | **1st of 5** | −174 kg, tie | −738 kg (−3.7 %) |
 
-ML makes `decision_flip` the best policy at both loads. At light load ML also lowers its absolute carbon (−46 kg);
-at heavy load it raises every carbon-aware policy's carbon by 3–6 %.
+X11 (learned carbon forecasts) lowers carbon for every carbon-aware policy at heavy load; X10 (learned runtimes)
+raises it. With both, `decision_flip` ranks first at both loads, but the lowest carbon overall comes from X11 alone.
+At every setting `decision_flip` does 2–6× fewer full re-scores than the other re-planners.

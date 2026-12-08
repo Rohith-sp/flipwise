@@ -16,7 +16,7 @@ Formulas, proofs and examiner questions: `docs/EVIDENCE.md`. Current state: `doc
 | Load scaling, Big-O | Every policy O(n) in waiting jobs (slope 0.96–1.03); `decision_flip` does about half the work of `fixed_savings`/`periodic` (F30, D73) | `docs/scaling/`, fig7 |
 | Region scaling, 3 → 5 sites | Cost grows at most linearly in sites; ranking unchanged (F31, D67) | `docs/scaling/region_summary.csv`, fig8 |
 | Win/lose table | 55 rows: ties with `place_once` everywhere, never a loss; wins under heavy load (F32) | `docs/win_lose/win_lose.md` |
-| Five sites, full compare (F35) | No ML: `decision_flip` −25 kg vs `place_once` (tie), −43 kg vs `fcfs`, half the re-scores. With ML (F36): `decision_flip` lowest of all policies, −91 kg (−2.7 %) vs `place_once`, 5.4× fewer re-scores than `fixed_savings`. Heavy load (F37): −1,452 kg (−7.3 %) vs `fcfs`, tie with `place_once`. Heavy load with ML (F38): `decision_flip` lowest of 5, −738 kg (−3.7 %) vs `fcfs`, 6× fewer re-scores, but ML adds 3–6 % carbon to every carbon-aware policy at heavy load | `docs/regions5/` |
+| Five sites, full compare (F35) | No ML: `decision_flip` −25 kg vs `place_once` (tie), −43 kg vs `fcfs`, half the re-scores. With ML (F36): `decision_flip` lowest of all policies, −91 kg (−2.7 %) vs `place_once`, 5.4× fewer re-scores than `fixed_savings`. Heavy load (F37): −1,452 kg (−7.3 %) vs `fcfs`, tie with `place_once`. Heavy load with ML (F38): `decision_flip` lowest of 5, −738 kg (−3.7 %) vs `fcfs`, 6× fewer re-scores, but ML adds 3–6 % carbon at heavy load. Ablation (F39): X10 runtimes cause that rise; X11 forecasts alone give the lowest heavy-load carbon, `decision_flip` −1,640 kg (−8.3 %) vs `fcfs`, 3.7× fewer re-scores | `docs/regions5/` |
 | Figures | fig1–5, 7, 8 | `docs/figures/` |
 | Power bracket | kgCO2 reported as measured-to-nameplate range (D58, F25) | `docs/power_bracket/` |
 
@@ -42,15 +42,15 @@ Formulas, proofs and examiner questions: `docs/EVIDENCE.md`. Current state: `doc
 - Live demo on 5 sites (D69); DT3-K: datacentres as k3s pods, passes on one laptop with k3d (D72, F33).
 - HTTP hardening: JSON-only POST, 1 MiB cap, no cross-origin POST, bounded inputs (D74).
 - Faster profile building, byte-identical outputs, 4–9 % less wall time (D75).
-- 367 tests pass; CI (ruff, pytest, smoke) green on every push.
+- 368 tests pass; CI (ruff, pytest, smoke) green on every push.
 
 ## Remaining
 
 | # | Work | When | Who | Notes |
 |---|---|---|---|---|
-| 1 | Demo polish: "why this job moved" panel, guided flow | 8–10 Dec | team | Stage C; not built yet |
+| 1 | Demo polish: "why this job moved" panel, one guided tour | done 8 Dec | — | Click through once in a browser before the review |
 | 2 | Rehearse the demo twice, record a backup video | 9–13 Dec | team | Fallback if live or k3s fails |
-| 3 | Fix doc gaps G1, G3–G5 (PRD wording); decide on G2 (clamp a negative paired width; none seen in 400 runs) | 8–9 Dec | anyone | Listed in `docs/EVIDENCE.md` |
+| 3 | ~~Doc gaps G1–G5~~ | done 8 Dec | — | PRD 0.9.13–0.9.14; G2 clamped (D78) |
 | 4 | Paper (IEEEtran) and EL report | 14 Dec | team | Stage D |
 | 5 | Slides and number check against `docs/` tables | 15 Dec | team | Stage D |
 | 6 | Multi-laptop k3s run | optional | Stavan | One-laptop k3d already passes |
@@ -68,13 +68,13 @@ practical option for a production scheduler.
 Evidence:
 - Never worse: ties or wins against the best baseline in all 55 win/lose cells (F32) and runs A–D (F35–F38).
 - Work: about half the full re-scores of `fixed_savings`/`periodic` without ML, 5–6× fewer with ML; 3–8× fewer moves.
-- Against `fcfs` under heavy load: −7.3 % (no ML, F37) and −3.7 % (ML, F38), lower in 4 of 4 replicates both times.
+- Against `fcfs` under heavy load: −8.3 % (X11 forecasts, F39), −7.3 % (no ML, F37), −3.7 % (both ML parts, F38); lower in 4 of 4 replicates each time.
 - With ML it has the lowest carbon of every policy, at light (F36) and heavy load (F38).
 - Misses stay within 1 pp of `place_once`.
 
 Do not claim:
 - That it beats `place_once` on carbon: every gap is a tie (−25 to −174 kg; intervals cross 0). On test: −55 kg, not significant.
-- That ML lowers carbon in general: at heavy load it adds 3–6 % to every carbon-aware policy (F38).
+- That ML lowers carbon in general: X11 forecasts lower it, X10 runtimes raise it at heavy load (F39). The X11-only setting was chosen on validation, so its gain is optimistic.
 - Proof at real scale: everything is simulated; heavy-load runs have 4 replicates.
 
 Results were frozen before seeing test data; thresholds were never tuned on test or on these runs.

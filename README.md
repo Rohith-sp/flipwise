@@ -129,7 +129,7 @@ Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.12). Tested on L
 
 ```bash
 uv sync                      # install
-uv run pytest -q             # 367 tests, no data needed
+uv run pytest -q             # 368 tests, no data needed
 uv run flipwise smoke        # toy scenario, all policies, checked against hand-computed answers
 ```
 
@@ -215,7 +215,7 @@ src/flipwise/      simulator, planner, policies, energy, carbon, ingest, experim
                    datacentre service (dcservice.py), live demo (live.py) and dashboard (web/)
 configs/           base experiment config, frozen policy thresholds, sweep grids
 scripts/           data download, local cluster, Docker checks, ablation and re-run drivers
-tests/             367 tests, including the hand-computed toy scenario (tests/fixtures/toy)
+tests/             368 tests, including the hand-computed toy scenario (tests/fixtures/toy)
 docs/              specification, project explainer, decisions, results (validation, test, power bracket)
 Dockerfile, docker-compose.yml   one image: three datacentre services, coordinator, live demo
 ```

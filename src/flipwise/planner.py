@@ -249,7 +249,9 @@ def paired_width(
         if lo is None or hi is None:
             return None
         total += k_kg * (hi[2] - lo[1])
-    width_s = total / 2
+    # Clamped at 0 (D78, EVIDENCE G2): U' and L' start at different times, so a forecast that falls
+    # between them can make U' - L' negative, which would lower the gate below g_min.
+    width_s = max(0.0, total / 2)
     if width == "carbon_only":
         return width_s
     d95, d05 = _score_difference(view, job, a, b, "q95"), _score_difference(view, job, a, b, "q05")
