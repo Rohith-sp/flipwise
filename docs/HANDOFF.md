@@ -2,7 +2,7 @@
 
 Current state of the work, for a teammate or a new Claude Code session. Keep it short and overwrite it as things change; history belongs in `decisions.md`.
 
-**Last updated:** 7 Dec 2026 · **PRD version: 0.9.12**
+**Last updated:** 8 Dec 2026 · **PRD version: 0.9.12**
 
 ## 5 Dec 2026: all long runs done, results frozen (D73)
 
@@ -12,6 +12,7 @@ Current state of the work, for a teammate or a new Claude Code session. Keep it 
 - **Written:** `docs/scaling/` (load and region tables), `docs/win_lose/`, `docs/figures/` (fig1–5, 7, 8; fig6 skipped: it needs `sweep_means.csv`, and the win/lose table covers rho), `paired.csv` in `docs/validation/` and `docs/test_results/` recomputed from the committed `summary.csv` with crossed CIs (old columns reproduced exactly; no runs, test split untouched).
 - **7 Dec: tool, service, speed, X11, evidence merged:** `flipwise evaluate` and `advise-serve` for other operators (D76, `examples/byod/`); faster profiles, byte-identical (D75); X11 learned Indian forecaster, optional, 4× lower MAE than the synthetic forecasts on validation (D77, F34, `docs/x11/`); formulas, proofs and examiner Q&A in `docs/EVIDENCE.md` (gaps G1–G9 listed there).
 - **7 Dec: DT3-K passes on one laptop (k3d, F33):** all checks pass and the live demo runs against the five pods. `k3d` and `kubectl` go in `~/.local/bin`. Multi-laptop run optional.
+- **7–8 Dec: five-site compares A–D done (F35–F38, `docs/regions5/`):** `decision_flip` ties `place_once` on carbon everywhere, ranks first with ML at both loads, cuts 3.7–7.3 % vs `fcfs` under heavy load, with 2–6× fewer re-scores. ML adds 3–6 % carbon at heavy load (X10 vs X11 cause not separated). Review claim: in `docs/PHASE3_STATUS.md`.
 - **Phase 3 done vs remaining:** `docs/PHASE3_STATUS.md`.
 - **Left:** demo click-through, slides and report (stage D, 14–15 Dec). Review 16 Dec.
 

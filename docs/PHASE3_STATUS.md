@@ -1,4 +1,4 @@
-# Phase 3 status: done and remaining (7 Dec 2026)
+# Phase 3 status: done and remaining (8 Dec 2026)
 
 Review on **16 Dec 2026**. Scope: PRD §18.2 (D66). Decisions and findings: `docs/decisions.md`.
 Formulas, proofs and examiner questions: `docs/EVIDENCE.md`. Current state: `docs/HANDOFF.md`.
@@ -61,6 +61,20 @@ Open blockers: B1 (mentor confirms scope), B2 (NESO redistribution terms), B3 (C
 
 ## What to say at the review
 
-- Same carbon as the best baseline, with about half the scheduling work, and a proof (P1) that the screen never changes a decision.
-- Gains show under heavy load and on validation; on test the saving is not significant. This is reported as is.
-- Results were frozen before seeing test data; thresholds were never tuned on test.
+**Claim:** `decision_flip` matches the best carbon-aware scheduler on emissions, with 2–6× less
+scheduling work and a proof (P1) that skipping work never changes a decision. That makes it a
+practical option for a production scheduler.
+
+Evidence:
+- Never worse: ties or wins against the best baseline in all 55 win/lose cells (F32) and runs A–D (F35–F38).
+- Work: about half the full re-scores of `fixed_savings`/`periodic` without ML, 5–6× fewer with ML; 3–8× fewer moves.
+- Against `fcfs` under heavy load: −7.3 % (no ML, F37) and −3.7 % (ML, F38), lower in 4 of 4 replicates both times.
+- With ML it has the lowest carbon of every policy, at light (F36) and heavy load (F38).
+- Misses stay within 1 pp of `place_once`.
+
+Do not claim:
+- That it beats `place_once` on carbon: every gap is a tie (−25 to −174 kg; intervals cross 0). On test: −55 kg, not significant.
+- That ML lowers carbon in general: at heavy load it adds 3–6 % to every carbon-aware policy (F38).
+- Proof at real scale: everything is simulated; heavy-load runs have 4 replicates.
+
+Results were frozen before seeing test data; thresholds were never tuned on test or on these runs.
