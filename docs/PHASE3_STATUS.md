@@ -39,7 +39,7 @@ Formulas, proofs and examiner questions: `docs/EVIDENCE.md`. Current state: `doc
 
 ### Engineering
 
-- Live demo on 5 sites (D69); DT3-K: datacentres as k3s pods, passes on one laptop with k3d (D72, F33).
+- Live demo on 5 sites (D69); DT3-K: datacentres as k3s pods, passes on one laptop with k3d (D72, F33). On real data, five sites with ML: byte-identical to in-process (F40; 49 s vs 138 s).
 - HTTP hardening: JSON-only POST, 1 MiB cap, no cross-origin POST, bounded inputs (D74).
 - Faster profile building, byte-identical outputs, 4–9 % less wall time (D75).
 - 368 tests pass; CI (ruff, pytest, smoke) green on every push.
