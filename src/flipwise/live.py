@@ -547,6 +547,7 @@ class LiveSession:
         return {"time": _ist(d["time_s"]), "time_s": d["time_s"],
                 "job_id": d["job_id"], "kind": d["kind"],
                 "from": self._dc_name(sim, d["from_dc"]), "to": self._dc_name(sim, d["to_dc"]),
+                "from_slot": None if d["from_slot"] is None else _ist(d["from_slot"]),
                 "to_slot": None if d["to_slot"] is None else _ist(d["to_slot"]),
                 "S_a_kg": _round(d["S_a"]), "S_b_kg": _round(d["S_b"]), "LB_kg": _round(d["LB"]),
                 "w_ab_kg": _round(d["w_ab"]), "g_min_kg": _round(d["g_min"]),

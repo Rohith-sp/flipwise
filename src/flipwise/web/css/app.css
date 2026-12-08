@@ -201,3 +201,4 @@ body{font-size:15px}
 .feed{max-height:430px}
 @media (max-width:1200px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:900px){.g4{grid-template-columns:1fr}.fw-pair{display:none}.fw-view{padding:16px}}
+.guide-lit{outline:3px solid #1D4ED8;outline-offset:4px;border-radius:8px;box-shadow:0 0 0 9999px rgba(15,23,42,.35);position:relative;z-index:40}
