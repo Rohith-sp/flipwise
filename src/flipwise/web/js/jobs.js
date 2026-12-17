@@ -16,7 +16,7 @@ export function mount(view, ctx) {
       <div><label for="f-mem">Memory GB</label><input class="form-control" id="f-mem" type="number" min="0" step="1" value="120"></div>
       <div><label for="f-rt">Runtime h</label><input class="form-control" id="f-rt" type="number" min="0.1" step="0.1" value="2"></div>
       <div><label for="f-dl">Deadline h from now</label><input class="form-control" id="f-dl" type="number" min="0.1" step="0.5" value="30"></div>
-      <div><label for="f-ut">GPU utilisation 0-1 (optional)</label><input class="form-control" id="f-ut" type="number" min="0" max="1" step="0.05" placeholder="1"></div>
+      <div><label for="f-ut">GPU utilisation (0–1)</label><input class="form-control" id="f-ut" type="number" min="0" max="1" step="0.05" placeholder="1, optional"></div>
     </div><div style="margin-top:12px;display:flex;gap:12px;align-items:center">
       <button class="btn btn-primary" type="submit" id="f-go">Submit job</button><span id="f-err" class="err" role="alert"></span></div></form></section>
   <section class="fw-card fw-section"><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">

@@ -362,7 +362,8 @@ class LiveSession:
     def clock(self) -> dict:
         now = self._now()
         return {"sim_time_s": now, "sim_time": _ist(now), "start": _ist(self.start_s),
-                "end": _ist(self.end_s), "speed": self.speed, "paused": self.paused,
+                "end": _ist(self.end_s), "start_s": self.start_s, "end_s": self.end_s,
+                "speed": self.speed, "paused": self.paused,
                 "finished": all(s.finished for s in self.sims.values())
                 and self.rep_index + 1 >= len(self.replicates),
                 "replicate": self.replicate_info()}  # fmt: skip

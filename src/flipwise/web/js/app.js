@@ -77,7 +77,12 @@ function header() {
   $("conn-text").textContent = !state.connected ? "Disconnected" : st && st.remote_policy ? "Live · services" : "Live";
   if (st) {
     const n = sitesOf(st).length, rep = st.clock.replicate;
+    const ck = state.clock || st.clock, span = ck.end_s - ck.start_s;
+    const pct = span > 0 ? Math.min(100, Math.max(0, (100 * (ck.sim_time_s - ck.start_s)) / span)) : 0;
+    const day = Math.floor((ck.sim_time_s - ck.start_s) / 86400) + 1, days = Math.round(span / 86400);
     $("scenario-text").innerHTML = `${n} sites: ${esc(sitesOf(st).map((s) => s.short).join(", "))}<br>${esc(st.clock.start)} to<br>${esc(st.clock.end)}` +
+      (span > 0 ? `<br><b>Now: ${esc(ck.sim_time)}</b><br>Day ${Math.min(day, days)} of ${days} · ${pct.toFixed(0)} %` +
+        `<div class="fw-scn-bar"><i style="width:${pct.toFixed(1)}%"></i></div>` : "") +
       (rep ? `<br><b>Replicate ${rep.index} of ${rep.total}</b><br>${esc(rep.name)}${rep.building ? "<br>building next..." : ""}` : "");
     pairPicker(st);
     if (page) $("page-sub").textContent = subtitle();
@@ -192,4 +197,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
 route();
 poll();
 setInterval(poll, POLL_MS);
+// /status waits for the current 30-min step to finish, so its time only shows :00 or :30;
+// /clock answers at once, so the header and the scenario box tick smoothly between polls.
+setInterval(async () => {
+  if (document.hidden || skipping || !state.connected) return;
+  try { state.clock = await api.getClock(); header(); } catch (e) { /* next poll reconnects */ }
+}, 1000);
 stream();
