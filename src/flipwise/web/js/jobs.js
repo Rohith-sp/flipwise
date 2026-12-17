@@ -10,12 +10,12 @@ export function mount(view, ctx) {
   view.innerHTML = `
   <section class="fw-card"><h2>Submit a job</h2><p class="sub">The same job goes to every policy at the current simulated moment</p>
     <form id="jf" novalidate><div class="form-row">
-      <div><label for="f-gpus">GPUs</label><input class="form-control" id="f-gpus" type="number" min="0" step="0.5" value="1"></div>
+      <div><label for="f-gpus">GPUs</label><input class="form-control" id="f-gpus" type="number" min="0" step="0.5" value="8"></div>
       <div><label for="f-type">GPU type</label><select class="form-select" id="f-type"><option>V100</option><option>P100</option><option>T4</option><option>MISC</option></select></div>
-      <div><label for="f-cpus">CPU cores</label><input class="form-control" id="f-cpus" type="number" min="0" step="1" value="4"></div>
-      <div><label for="f-mem">Memory GB</label><input class="form-control" id="f-mem" type="number" min="0" step="1" value="16"></div>
+      <div><label for="f-cpus">CPU cores</label><input class="form-control" id="f-cpus" type="number" min="0" step="1" value="48"></div>
+      <div><label for="f-mem">Memory GB</label><input class="form-control" id="f-mem" type="number" min="0" step="1" value="120"></div>
       <div><label for="f-rt">Runtime h</label><input class="form-control" id="f-rt" type="number" min="0.1" step="0.1" value="2"></div>
-      <div><label for="f-dl">Deadline h from now</label><input class="form-control" id="f-dl" type="number" min="0.1" step="0.5" value="8"></div>
+      <div><label for="f-dl">Deadline h from now</label><input class="form-control" id="f-dl" type="number" min="0.1" step="0.5" value="30"></div>
       <div><label for="f-ut">GPU utilisation 0-1 (optional)</label><input class="form-control" id="f-ut" type="number" min="0" max="1" step="0.05" placeholder="1"></div>
     </div><div style="margin-top:12px;display:flex;gap:12px;align-items:center">
       <button class="btn btn-primary" type="submit" id="f-go">Submit job</button><span id="f-err" class="err" role="alert"></span></div></form></section>
